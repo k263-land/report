@@ -156,6 +156,18 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;marg
 .dbar{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}.dbar h2{margin-right:auto}
 .paper{overflow:auto;background:#fff;color:#111;padding:36px clamp(16px,5vw,56px);flex:1;color-scheme:light;outline:0}
 .ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:24px}.ops h3{margin:0;font-size:16px}.ops .note{margin-bottom:10px}.or{display:flex;gap:6px;margin-bottom:8px}.or input{flex:1;min-width:0;padding:5px 10px}.or .btn{padding:0 11px;flex:none}
+.pick input{width:240px;max-width:100%}
+#cbl{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);overflow:auto;box-shadow:0 8px 24px #0004}#cbl button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:40px;padding:0 10px;text-align:left;border-radius:5px}#cbl button:hover,#cbl [aria-selected=true]{background:var(--soft)}#cbl [aria-selected=true]{box-shadow:inset 3px 0 0 var(--redbg)}#cbl p{margin:0;padding:8px 10px}
+.miss{outline:2px solid var(--red);outline-offset:6px;border-radius:6px}.miss::after{content:attr(data-miss);display:block;color:var(--red);font-weight:700;font-size:14px;margin-top:6px}
+.stages .won{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+.money{padding:16px 20px}.money summary{display:grid;gap:2px;cursor:pointer;list-style:none}.money summary::-webkit-details-marker{display:none}.money summary h2{margin:0;display:flex;justify-content:space-between}.money summary h2::after{content:'▾';color:var(--sub)}.money:not([open]) summary h2::after{content:'▸'}.money .big{font-size:28px;font-weight:700;letter-spacing:-.03em}
+.money p{margin:10px 0 0}.money h3{font-size:15px;margin:18px 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.money .tip{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600}.money .tip.warn{background:var(--rt);color:var(--red)}.money .btn{margin-top:12px;width:100%}
+.mt2{width:100%;border-collapse:collapse;font-size:14px}.mt2 th{text-align:left;font-weight:500}.mt2 th,.mt2 td{padding:5px 0;border-top:1px solid var(--line)}.mt2 td{text-align:right;white-space:nowrap;padding-left:8px}
+.mons{display:grid;gap:9px}.mn{display:grid;grid-template-columns:34px 1fr auto;gap:0 8px;align-items:center;font-size:14px}.mn>.sub{grid-column:2/4;font-size:12px}.bar{display:flex;height:10px;background:var(--soft);border-radius:3px;position:relative;box-shadow:inset 0 0 0 1px var(--line)}.bar i{height:100%}.bar .f{background:var(--redbg)}.bar .x{background:#8f1d0d}.bar .w{background:repeating-linear-gradient(135deg,var(--redbg) 0 2px,transparent 2px 5px)}.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+#dnote{margin:0;padding:8px 16px;font-size:14px;background:var(--soft)}#dnote.warn{background:var(--rt);color:var(--red);font-weight:600}
+@media(max-width:980px){.work>.col{display:contents}.money{order:-1}}
+@media print{#dnote{display:none}}
 .recf{background:var(--soft);border-radius:8px;padding:16px}
 .qa{display:block;margin-left:auto;font-size:13px;min-height:28px}
 .lim{padding:16px 18px;border-bottom:1px solid var(--line);display:grid;gap:10px}.lim.off{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:8px}
@@ -194,6 +206,7 @@ main{padding:18px 14px 96px}.sec{padding:18px 16px}
 <dialog id="pop" aria-label="입력"></dialog>
 <dialog id="wait" aria-labelledby="wh" tabindex="-1"><div class="spin"></div><h2 id="wh">접수하고 있습니다</h2><p class="cnt" id="wc" role="status"></p><p class="sub">잠시만 기다려 주세요. 완료될 때까지 창을 닫지 마세요.</p></dialog>
 <div id="toast" popover="manual" role="status"></div>
+<div id="cbl" popover="manual" role="listbox" aria-label="지점 후보"></div>
 <script>
 /* ============ 설정: 구글 Apps Script 웹 앱 주소(/exec)만 넣으면 된다. 비밀번호는 절대 이 파일에 적지 않는다. ============ */
 const CFG={GAS_URL:'https://script.google.com/macros/s/AKfycbyYTiTF0RUC3BRZ7xokWJEqqziXyKXtMnifIKFLfucl9yODGZhFctS5hnU5NKksAy6LLw/exec',SLA_DAYS:2,SHIP_NOTE:'*참고 : 물류이송 일정은 상품기획G 별도 안내'};
@@ -236,7 +249,7 @@ const lag=occ=>occ?Math.round((new Date(today())-new Date(occ))/864e5):0,over=oc
 const S={conf:{days:0,showPrice:true,limit:0},hm:'',flt:{},dq:'',key:'',role:'',bcode:'',me:null,view:'',rows:[],closed:[],branches:[],items:[],
   g:0,q:'',dept:'',month:'',shown:100,step:0,sel:new Set(),pm:'',pics:{}};
 const newItem=()=>({model:'',qty:1,photos:[]});
-const blank=()=>({kind:'재고',occ:'',type:'',sell:'불가',ask:'',why:'',dept:'',title:'',items:[newItem()],grp:uid()});
+const blank=()=>({v:2,kind:'재고',occ:'',type:'',sell:'',ask:'',why:'',dept:'',title:'',items:[newItem()],grp:uid()});
 let F=blank(),done=null,sending=false,busyN=0;
 
 async function api(action,body={}){
@@ -275,17 +288,50 @@ function frame(){
   $('#who').innerHTML=S.role?`<span>${esc(whoami())}</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button>`:'';
   if(demo){$('#demo').hidden=false;$('#demo').innerHTML=`<div><b>시안 미리보기</b><span>접속자를 바꿔 눌러보세요. 실제 시트에는 저장되지 않습니다.</span>${demo.people.map(r=>`<button data-a="role" data-v="${r[0]}" aria-pressed="${!!S.me&&S.me.emp===r[0]}">${r[1]}</button>`).join('')}<button data-a="out" aria-pressed="${!S.role}">접속 화면</button>${S.role?'':`<span>체험용 사번 ${demo.people[0][0]}, 비밀번호 demo1234</span>`}</div>`}
 }
-function draw(){frame();$('#app').innerHTML=S.role?testBar()+{reg:regView,list:listView,disp:dispView,conf:confView}[S.view]():gateView();if(S.view==='list'&&S.role)drawList();if(S.view==='reg'&&S.role)look()}
+function draw(){cbHide();frame();$('#app').innerHTML=S.role?testBar()+{reg:regView,list:listView,disp:dispView,conf:confView}[S.view]():gateView();if(S.view==='list'&&S.role)drawList();if(S.view==='reg'&&S.role)look()}
 function gateView(){
   if(!demo&&!/^https:/.test(CFG.GAS_URL))return `<section class="panel gate"><h1>연결 주소가 필요합니다</h1><p>파일 상단 CFG의 GAS_URL에 Apps Script 웹 앱 주소를 넣어 주세요.</p></section>`;
   return `<section class="panel gate"><h1>긴급신고제</h1><p class="samepw"><b>[상품팀 판촉 종합 가이드]</b>와 같은 <b>사번과 비밀번호</b>로 접속 합니다.</p>
   <form id="gate"><label class="f"><span>사번</span><input id="gemp" inputmode="numeric" autocomplete="username" required></label>
   <label class="f"><span>비밀번호</span><input id="gpw" type="password" autocomplete="current-password" required></label>
   <label class="nw"><input type="checkbox" id="gkeep" checked> 이 기기에서 30일간 유지</label><button class="btn go">접속하기</button><div class="err" id="gerr" role="alert"></div></form><p class="sub">처음이라면 [상품팀 판촉 종합 가이드]에서 먼저 가입해 주세요.</p><details class="rst"><summary>비밀번호 초기화 요청</summary><form id="rf"><label class="f"><span>사번</span><input id="remp" inputmode="numeric" maxlength="6" required></label><button class="btn">초기화 요청하기</button><p class="sub">상품기획G가 확인해 승인하면 [상품팀 판촉 종합 가이드]에서 사번으로 다시 가입해 새 비밀번호를 정합니다.</p><p id="rmsg" role="status"></p></form></details></section>`}
+/* 지점 검색 선택: 이름 일부나 지점코드를 입력하면 후보가 뜨고, 고른 지점만 확정된다 */
+const cbList=k=>k==='as'?S.tp.branches:k==='blame'?[...S.branches,{code:'',name:'본사'},{code:'',name:'물류'}]:S.branches;
+const cbInput=(k,v,more='')=>`<input data-cb="${k}" data-v="${esc(v)}" value="${esc(v)}" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="지점명 또는 코드" ${more}>`;
+let cbE=null,cbI=0,cbM=[];
+const cbNorm=t=>String(t).replace(/\s/g,'').toUpperCase();
+function cbFind(k,q){q=cbNorm(q);const l=cbList(k);if(!q)return l;const a=l.filter(b=>cbNorm(b.name).startsWith(q)||String(b.code).startsWith(q)),c=l.filter(b=>!a.includes(b)&&(cbNorm(b.name).includes(q)||String(b.code).includes(q)));return[...a,...c]}
+function cbShow(e){cbE=e;cbM=cbFind(e.dataset.cb,e.dataset.dirty?e.value:'');cbI=e.dataset.dirty?0:Math.max(0,cbM.findIndex(b=>b.name===e.dataset.v));cbDraw()}
+function cbDraw(){const l=$('#cbl'),e=cbE;if(!e||!e.isConnected)return cbHide();
+  l.innerHTML=cbM.length?cbM.map((b,i)=>`<button type="button" role="option" tabindex="-1" data-i="${i}" aria-selected="${i===cbI}"><b>${esc(b.name)}</b><span class="sub">${esc(b.code)}</span></button>`).join(''):'<p class="sub">일치하는 지점이 없습니다.</p>';
+  try{l.showPopover()}catch{}e.setAttribute('aria-expanded','true');cbPlace();const s=l.querySelector('[aria-selected=true]');if(s)l.scrollTop=Math.max(0,s.offsetTop-l.clientHeight/2)}
+function cbPlace(){const l=$('#cbl');if(!cbE||!cbE.isConnected)return cbHide();const r=cbE.getBoundingClientRect(),w=Math.min(Math.max(r.width,230),innerWidth-16),below=innerHeight-r.bottom-12,up=below<200&&r.top>below,h=Math.max(130,Math.min(300,up?r.top-12:below));
+  Object.assign(l.style,{width:w+'px',maxHeight:h+'px',left:Math.min(r.left,innerWidth-w-8)+'px',top:up?'auto':r.bottom+4+'px',bottom:up?innerHeight-r.top+4+'px':'auto'})}
+function cbHide(){try{$('#cbl').hidePopover()}catch{}if(cbE)cbE.setAttribute('aria-expanded','false');cbE=null}
+function cbPick(e,b){const name=b?b.name:'',old=e.dataset.v;e.value=name;delete e.dataset.dirty;cbHide();if(name===old)return;e.dataset.v=name;const k=e.dataset.cb;
+  if(k==='as')run(()=>switchAs('branch',b.code));
+  if(k==='fb'){S.bcode=b?b.code:'';F.items.forEach(i=>delete i.info);unmiss(e);look()}
+  if(k==='blame'){const no=e.closest('tr').dataset.no;run(async()=>{put((await api('edit',{no,blame:name})).row);draw();toast('저장했습니다.')})}}
+/* 입력만 하고 벗어나면: 이름이나 코드가 정확하거나 후보가 하나면 확정, 아니면 원래 값으로 되돌린다 */
+function cbCommit(e){if(!e.dataset.dirty)return;const q=cbNorm(e.value),m=cbFind(e.dataset.cb,e.value),x=m.find(b=>cbNorm(b.name)===q||b.code===q)||(m.length===1?m[0]:null);
+  if(!q&&e.dataset.cb!=='as')return cbPick(e,null);
+  if(q&&x)return cbPick(e,x);e.value=e.dataset.v;delete e.dataset.dirty;toast('목록에서 지점을 골라 주세요.')}
+function cbBind(){
+  document.addEventListener('focusin',ev=>{const e=ev.target;if(e.dataset&&e.dataset.cb){e.select();cbShow(e)}});
+  document.addEventListener('click',ev=>{const e=ev.target;if(e.dataset&&e.dataset.cb&&cbE!==e)cbShow(e)});
+  document.addEventListener('input',ev=>{const e=ev.target;if(e.dataset&&e.dataset.cb){e.dataset.dirty=1;cbShow(e)}});
+  document.addEventListener('keydown',ev=>{const e=ev.target;if(!e.dataset||!e.dataset.cb)return;const k=ev.key;
+    if(k==='ArrowDown'||k==='ArrowUp'){ev.preventDefault();if(cbE!==e)return cbShow(e);cbI=(cbI+(k==='ArrowDown'?1:-1)+cbM.length)%(cbM.length||1);cbDraw()}
+    if(k==='Enter'){ev.preventDefault();if(ev.isComposing)return;if(cbE===e&&cbM[cbI])cbPick(e,cbM[cbI]);else cbCommit(e)}
+    if(k==='Escape'){e.value=e.dataset.v;delete e.dataset.dirty;cbHide()}});
+  document.addEventListener('focusout',ev=>{const e=ev.target;if(e.dataset&&e.dataset.cb&&e.isConnected){cbCommit(e);if(cbE===e)cbHide()}});
+  $('#cbl').addEventListener('pointerdown',ev=>ev.preventDefault());$('#cbl').addEventListener('mousedown',ev=>ev.preventDefault());
+  $('#cbl').addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('button');if(b&&cbE)cbPick(cbE,cbM[+b.dataset.i])});
+  addEventListener('scroll',ev=>{if(cbE&&ev.target!==$('#cbl'))cbPlace()},true);addEventListener('resize',()=>cbE&&cbPlace())}
 const VW=[['branch','지점'],['md','MD'],['lead','그룹장'],['admin','관리자']];
 const targets=role=>role==='branch'?S.tp.branches.map(b=>[b.code,b.name]):role==='md'?S.tp.mds.map(v=>[v,v.replace('|',' ')]):S.tp.depts.map(v=>[v,v+' 그룹']);
 function testBar(){if(!S.tp||!S.role)return'';const cur=S.as?S.as.role:'admin';
-  return `<div class="tbar"><b>화면 전환</b><div class="chips">${VW.map(([v,t])=>`<button type="button" data-a="as" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>${S.as?`<select id="asid" aria-label="전환 대상">${targets(cur).map(([v,t])=>`<option value="${esc(v)}" ${v===S.as.id?'selected':''}>${esc(t)}</option>`).join('')}</select><span class="late">테스트 접속입니다. 등록하거나 처리하면 실제 시트에 "(테스트)" 이름으로 남습니다.</span>`:''}</div>`}
+  return `<div class="tbar"><b>화면 전환</b><div class="chips">${VW.map(([v,t])=>`<button type="button" data-a="as" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>${S.as?(cur==='branch'?`<span class="pick">${cbInput('as',(S.tp.branches.find(b=>b.code===S.as.id)||{}).name||'','aria-label="전환할 지점"')}</span>`:`<select id="asid" aria-label="전환 대상">${targets(cur).map(([v,t])=>`<option value="${esc(v)}" ${v===S.as.id?'selected':''}>${esc(t)}</option>`).join('')}</select>`)+`<span class="late">테스트 접속입니다. 등록하거나 처리하면 실제 시트에 "(테스트)" 이름으로 남습니다.</span>`:''}</div>`}
 async function switchAs(role,id){
   const base=S.tp.j,b=base.me;let me,ok,strip=r=>r;
   if(role==='admin'){S.as=null;me=b;ok=()=>true}
@@ -357,12 +403,12 @@ function regView(){
   return `<div class="head"><h1>${st?'재고 문제를 접수합니다':'영업 문의를 접수합니다'}</h1></div>
   <div class="reg"><form id="reg" novalidate>
   <div class="panel seg"><button type="button" data-a="chip" data-k="kind" data-v="재고" aria-pressed="${st}">재고 처리<small>파손, 불량, 반품, 폐기</small></button><button type="button" data-a="chip" data-k="kind" data-v="문의" aria-pressed="${!st}">영업 문의<small>처리방법 확인 요청</small></button></div>
-  <section class="panel sec"><div class="g2">${S.role==='admin'?`<label class="f"><span>대리 접수할 지점 <i>*</i></span><select id="fb">${opt(S.branches.map(b=>[b.code,b.name]),S.bcode,'선택')}</select></label>`:`<div class="f"><span>지점</span><b class="fix">${esc(S.me.branch)}</b></div>`}
+  <section class="panel sec"><div class="g2">${S.role==='admin'?`<label class="f"><span>대리 접수할 지점 <i>*</i></span>${cbInput('fb',(S.branches.find(b=>b.code===S.bcode)||{}).name||'')}</label>`:`<div class="f"><span>지점</span><b class="fix">${esc(S.me.branch)}</b></div>`}
   <div class="f"><span>접수자</span><b class="fix">${esc(S.me.name)}</b></div></div></section>
   ${st?`<section class="panel sec"><div class="send"><h2>상품과 사진</h2><button type="button" class="lnk" data-a="paste">엑셀에서 여러 건 붙여넣기</button></div><div id="its" class="sec" style="padding:0">${F.items.map((x,i)=>itemHtml(x,i)).join('')}</div>
   <button type="button" class="btn" data-a="addItem">+ 상품 추가</button></section>
   <section class="panel sec"><div class="f"><span>유형 <i>*</i></span>${chips('type',picks('types'))}</div><div class="f"><span>요청내용 <i>*</i></span>${chips('ask',picks('asks'))}</div>
-  <div class="g2"><div class="f"><span>판매 가능 여부</span>${chips('sell',SELL)}</div><label class="f"><span>발생일자 <i>*</i></span><input type="date" id="focc" value="${F.occ}" max="${today()}">${S.conf.days?`<span class="sub" style="font-weight:400;margin:6px 0 0">발생 후 ${S.conf.days}일 이상 지난 건은 자동 반려됩니다.</span>`:''}</label></div><div id="occw">${occHtml()}</div>
+  <div class="g2"><div class="f"><span>판매 가능 여부 <i>*</i></span>${chips('sell',SELL)}</div><label class="f"><span>발생일자 <i>*</i></span><input type="date" id="focc" value="${F.occ}" max="${today()}">${S.conf.days?`<span class="sub" style="font-weight:400;margin:6px 0 0">발생 후 ${S.conf.days}일 이상 지난 건은 자동 반려됩니다.</span>`:''}</label></div><div id="occw">${occHtml()}</div>
   <label class="f"><span>사유 <i>*</i></span><textarea id="fwhy" placeholder="파손 부위, 수리비 견적, 입고 경위를 적어 주세요.">${esc(F.why)}</textarea></label></section>`
   :`<section class="panel sec"><div class="f"><span>관련부서 <i>*</i></span>${chips('dept',DEPTS)}</div><label class="f"><span>제목 <i>*</i></span><input id="ftitle" value="${esc(F.title)}" maxlength="60"></label>
   <label class="f"><span>문의 내용 <i>*</i></span><textarea id="fwhy">${esc(F.why)}</textarea></label>${itemHtml(F.items[0],0,true)}</section>`}
@@ -382,13 +428,14 @@ async function shrink(file){
 const ths=l=>l.map(p=>TH.get(p)||'');
 let dupOk='';
 async function submit(){
-  if(sending)return;if(F.kind==='재고')await look();if(sending)return;const st=F.kind==='재고',err=m=>{$('#ferr').textContent=m};
-  if(!S.bcode)return err('지점을 선택해 주세요.');
-  if(st){for(const[i,it]of F.items.entries()){const n=F.items.length>1?`상품 ${i+1}의 `:'';if(!it.model.trim())return err(n+'모델명을 입력해 주세요.');if(!it.photos.length)return err(n+'사진을 1장 이상 첨부해 주세요.')}
-    {const x=F.items.find(i=>!i.info||!i.info.model);if(x)return err(x.info&&x.info.err||`재고DB에 없는 모델입니다: ${x.model}`)}
-    if(!F.type)return err('유형을 선택해 주세요.');if(!F.ask)return err('요청내용을 선택해 주세요.');if(!F.occ)return err('발생일자를 입력해 주세요.')}
-  else{if(!F.dept)return err('관련부서를 선택해 주세요.');if(!F.title.trim())return err('제목을 입력해 주세요.')}
-  if(!F.why.trim())return err(st?'사유를 입력해 주세요.':'문의 내용을 입력해 주세요.');
+  if(sending)return;if(F.kind==='재고')await look();if(sending)return;const st=F.kind==='재고',err=(m,at)=>{$('#ferr').textContent=m;document.querySelectorAll('#reg .miss').forEach(unmiss);const e=at&&$(at),box=e&&e.closest('.f,.it');if(!box)return;
+    box.classList.add('miss');box.dataset.miss=m;box.scrollIntoView({block:'center',behavior:'smooth'});const x=box.querySelector('input:not([type=file]):not([readonly]),textarea,select,button');if(x)x.focus({preventScroll:true});toast(m)};
+  if(!S.bcode)return err('지점을 선택해 주세요.','[data-cb=fb]');
+  if(st){for(const[i,it]of F.items.entries()){const n=F.items.length>1?`상품 ${i+1}의 `:'';if(!it.model.trim())return err(n+'모델명을 입력해 주세요.',`#mo${i}`);if(!it.photos.length)return err(n+'사진을 1장 이상 첨부해 주세요.',`.it[data-i="${i}"] input[type=file]`)}
+    {const i=F.items.findIndex(i=>!i.info||!i.info.model),x=F.items[i];if(x)return err(x.info&&x.info.err||`재고DB에 없는 모델입니다: ${x.model}`,`#mo${i}`)}
+    if(!F.type)return err('유형을 선택해 주세요.','[data-k=type]');if(!F.ask)return err('요청내용을 선택해 주세요.','[data-k=ask]');if(!F.sell)return err('판매 가능 여부를 선택해 주세요.','[data-k=sell]');if(!F.occ)return err('발생일자를 입력해 주세요.','#focc')}
+  else{if(!F.dept)return err('관련부서를 선택해 주세요.','[data-k=dept]');if(!F.title.trim())return err('제목을 입력해 주세요.','#ftitle')}
+  if(!F.why.trim())return err(st?'사유를 입력해 주세요.':'문의 내용을 입력해 주세요.','#fwhy');
   if(st){const d=S.rows.filter(r=>r.bcode===S.bcode&&!['반려','처리완료','대상제외'].includes(r.stage)&&F.items.some(i=>i.model.trim().toUpperCase()===String(r.model).toUpperCase())),k=d.map(r=>r.no).join(', ');
     if(d.length&&dupOk!==k){dupOk=k;return err(`같은 모델이 이미 접수되어 있습니다(${k}). 다른 상품이면 한 번 더 눌러 접수해 주세요.`)}
     if(over(F.occ)&&lateOk!==F.occ){lateOk=F.occ;return err(`발생 후 ${lag(F.occ)}일이 지나 자동 반려됩니다. 그래도 접수하려면 한 번 더 눌러 주세요.`)}}
@@ -413,23 +460,39 @@ function listView(){
   const ms=[...new Set(S.rows.map(r=>String(r.ts).slice(0,7)))].sort().reverse();
   return `<div class="head"><div><p class="scope">${esc(scopeText())}</p><h1 id="lh"></h1></div>${S.role==='branch'?'<button class="btn go" data-a="go" data-v="reg">새로 접수하기</button>':''}</div><div id="todo"></div><div id="stg"></div>${S.role==='lead'?'<aside class="panel dep wide" id="dep"></aside>':''}<div class="work" ${['branch','lead'].includes(S.role)?'style="grid-template-columns:minmax(0,1fr)"':''}><section class="panel"><div class="tools"><input id="lq" type="search" placeholder="모델, 지점, 담당자, 접수번호 검색" aria-label="검색" value="${esc(S.q)}">
   <select id="lm" aria-label="접수월">${opt(ms.map(m=>[m,m.slice(2).replace('-','.')+'월']),S.month,'전체 기간')}</select><select id="ld" aria-label="${GK().t}">${opt([...new Set(S.rows.map(GK().f))].filter(Boolean).sort(),S.dept,'전체 '+GK().t)}</select></div><div id="lt"></div></section>
-  ${['branch','lead'].includes(S.role)?'':'<aside class="panel dep" id="dep"></aside>'}</div>`}
+  ${['branch','lead'].includes(S.role)?'':`<aside class="col">${S.role==='admin'?'<details class="panel money" id="money"></details>':''}<div class="panel dep" id="dep"></div></aside>`}</div>`}
 const rows1=l=>{const n=l.filter(r=>r.stage==='보완요청').length;return n?`지점 추가 정보 대기 ${n}건`:'답변 후 조치 중'},rows2=l=>{const n=l.filter(r=>r.stage==='확정대기').length;return n?`상품기획G 확정 대기 ${n}건`:'이송·완료 진행'};
+/* 금액 관리(상품기획G): 아직 끝나지 않은 금액, 당월 처리 금액, 이월 예정, 월 한도 대비 */
+const OPEN=r=>!['처리완료','대상제외','반려'].includes(r.stage);
+const monthFix=m=>S.rows.filter(r=>r.plan===SCRAP&&(r.month===m&&(['물류이송','처리완료'].includes(r.stage)||r.stage==='폐기확정'&&r.docNo)||m===thisM()&&r.stage==='폐기확정'&&!held(r)&&!(r.month&&r.month!==m)||m>thisM()&&held(r)&&r.planM===m&&!r.docNo));
+function drawMoney(){const e=$('#money');if(!e)return;const mo=thisM(),L=S.conf.limit,open=S.rows.filter(OPEN),A=l=>sum(l,amt),W=l=>won1k(A(l));
+  const parts=[['미답변',r=>r.stage==='미답변'],['진행중',r=>['보완요청','진행중'].includes(r.stage)],['확정 대기',r=>r.stage==='확정대기'],['폐기 확정(이번 달)',r=>r.stage==='폐기확정'&&!held(r)],['폐기 확정(이월)',held],['물류 이송',r=>r.stage==='물류이송']].map(([n,f])=>[n,open.filter(f)]);
+  const now=monthFix(mo),cur=A(now),wait=A(open.filter(r=>r.stage==='확정대기')),later=S.rows.filter(r=>r.plan===SCRAP&&held(r)),left=L-cur,pv=monthSum(shift(mo,-1)),py=monthSum(shift(mo,-12)),np=open.filter(r=>r.price==='').length;
+  const months=Array.from({length:HOLD_MAX+1},(_,k)=>{const m=shift(mo,k),l=monthFix(m);return[m,l,A(l)]}),max=Math.max(L,...months.map(x=>x[2]),cur+wait,1),over=L&&cur>L;
+  const tip=!L?'설정에서 월 처리 한도를 넣으면 남은 금액과 이월 필요액을 알려줍니다.':over?`이번 달 한도를 ${won1k(cur-L)} 넘습니다. 이 금액만큼 다음 달 이후로 이월해 주세요.`:wait>left?`확정 대기 ${won1k(wait)}까지 확정하면 한도를 ${won1k(wait-left)} 넘습니다. 넘는 금액은 이월이 필요합니다.`:wait?`확정 대기 ${won1k(wait)}을 모두 확정해도 ${won1k(left-wait)}이 남습니다.`:`이번 달 한도에 ${won1k(left)}이 남아 있습니다.`;
+  const open0=e.dataset.ready?e.open:innerWidth>980;e.dataset.ready=1;
+  e.innerHTML=`<summary><h2>금액 관리</h2><span class="big">${won1k(cur)}</span><span class="sub">${+mo.slice(5)}월 처리 예정${L?` / 한도 ${won1k(L)}`:''}</span>${L?`<span class="${over?'late':'sub'}">${over?`${won1k(cur-L)} 초과`:`${won1k(left)} 남음`}</span>`:''}</summary>
+  <p class="sub">전월비 ${pv?`${ratio(cur,pv.amt)} (${won1k(pv.amt)})`:'자료 없음'} ㆍ 전년비 ${py?`${ratio(cur,py.amt)} (${won1k(py.amt)})`:'자료 없음'}</p>
+  <p class="tip ${over||L&&wait>left?'warn':''}">${tip}</p>
+  <h3>미처리 ${open.length}건 <b>${W(open)}</b></h3><table class="mt2">${parts.map(([n,l])=>`<tr><th>${n}</th><td>${l.length}건</td><td><b>${W(l)}</b></td></tr>`).join('')}</table>
+  <h3>월별 처리 예정${later.length?` <span class="sub">이월 ${later.length}건 ${W(later)}</span>`:''}</h3><div class="mons">${months.map(([m,l,a],i)=>`<div class="mn"><span>${+m.slice(5)}월</span><span class="bar"><i class="f ${L&&a>L?'x':''}" style="width:${a/max*100}%"></i>${i===0&&wait?`<i class="w" style="width:${wait/max*100}%"></i>`:''}${L?`<em style="left:${L/max*100}%"></em>`:''}</span><b>${won1k(a)}</b><span class="sub">${l.length}건${L?` ㆍ ${a>L?`${won1k(a-L)} 초과`:`여유 ${won1k(L-a)}`}`:''}</span></div>`).join('')}</div>
+  <p class="sub">빨강은 확정 금액${wait?', 빗금은 확정 대기':''}${L?', 세로선은 월 한도':''}입니다.${np?` 단가가 없는 ${np}건은 금액에서 빠졌습니다.`:''}</p>
+  <div><button class="btn" data-a="moneyGo">폐기 품의에서 조정</button></div>`;e.open=open0}
 function drawList(){
   if(!$('#lt'))return;const all=pool(),by=GROUPS.map((g,i)=>all.filter(r=>gi(r.stage)===i)),lt=all.filter(late).length;
   $('#lh').textContent=by[0].length?`미답변 ${by[0].length}건${lt?`, 이 중 ${lt}건이 ${CFG.SLA_DAYS}영업일을 넘겼습니다`:''}`:'미답변 건이 없습니다';
   const mo=today().slice(0,7),need=S.rows.filter(r=>r.stage==='보완요청'),wait=S.rows.filter(r=>r.stage==='확정대기').length;
   $('#todo').innerHTML=S.role==='branch'?`<div class="panel todo"><span>이번 달 접수 <b>${S.rows.filter(r=>String(r.ts).startsWith(mo)).length}건</b></span><span>이번 달 완료 <b>${S.rows.filter(r=>String(r.doneAt).startsWith(mo)).length}건</b></span>${need.length?`<button class="late" data-a="open1" data-no="${esc(need[0].no)}">추가 정보 회신 필요 ${need.length}건</button>`:''}</div>${shipBox()}`:S.role==='admin'&&wait?`<div class="panel todo"><button class="late" data-a="go" data-v="disp">폐기 확정을 기다리는 ${wait}건 보기</button></div>`:'';
-  const hint=[lt?`<span class="late">${lt}건 기한 초과</span>`:'기한 초과 없음',rows1(by[1]),'발생일 기준 초과',rows2(by[3]),'처리·대상 제외'];
-  $('#stg').innerHTML=`<div class="panel stages">${GROUPS.map((g,i)=>`<button data-a="grp" data-v="${i}" aria-pressed="${S.g===i}"><span class="st s${i}">${g[0]}</span><strong>${by[i].length}</strong><span class="sub">${hint[i]}</span></button>`).join('')}</div>`;
+  const hint=[lt?`<span class="late">${lt}건 기한 초과</span>`:'기한 초과 없음',rows1(by[1]),'발생일 초과, MD 반려',rows2(by[3]),'처리·대상 제외'];
+  $('#stg').innerHTML=`<div class="panel stages">${GROUPS.map((g,i)=>`<button data-a="grp" data-v="${i}" aria-pressed="${S.g===i}"><span class="st s${i}">${g[0]}</span><strong>${by[i].length}</strong>${S.role==='admin'?`<span class="won">${won1k(sum(by[i],amt))}</span>`:''}<span class="sub">${hint[i]}</span></button>`).join('')}</div>`;
   let rows=S.g<0?all:by[S.g];if(S.g===0)rows=[...rows].sort((a,b)=>String(a.ts).localeCompare(b.ts));
   $('#lt').innerHTML=rows.length?`<div class="scroll"><table class="tb cards"><thead><tr><th>상태</th><th>상품</th><th>지점</th><th>담당</th><th>요청</th><th>접수일</th></tr></thead><tbody>${rows.slice(0,S.shown).map(r=>`<tr data-no="${esc(r.no)}">
   <td class="w">${pill(r.stage)}${late(r)?` <span class="late">${bizDays(r.ts)}영업일 경과</span>`:''}${shipTag(r)}${adjTag(r)}</td><td><button class="m" data-a="open">${esc(r.model||r.why.slice(0,30))}</button><span class="sub">${esc([r.no,r.kind==='문의'?'영업 문의':r.item,r.qty>1?r.qty+'대':''].filter(Boolean).join(' · '))}</span></td>
   <td class="nw">${esc(r.branch)}</td><td class="nw">${esc(r.md||'미지정')} <span class="sub">${esc(r.dept)}</span></td><td class="nw h">${esc(r.ask||'확인')}</td><td class="nw">${esc(String(r.ts).slice(2,10).replace(/-/g,'.'))}</td></tr>`).join('')}</tbody></table></div>${rows.length>S.shown?'<div class="empty"><button class="btn" data-a="more">더 보기</button></div>':''}`
   :`<div class="empty">${S.rows.length?'조건에 맞는 접수건이 없습니다.':'아직 접수된 건이 없습니다.'}</div>`;
-  const dp=$('#dep');if(!dp)return;const sv=S.dept;S.dept='';const base=pool();S.dept=sv;const ds=[...new Set(base.map(GK().f))].filter(Boolean).map(d=>[d,GROUPS.map((g,i)=>base.filter(r=>GK().f(r)===d&&gi(r.stage)===i).length)]).sort((a,b)=>b[1][0]-a[1][0]||sum(b[1],x=>x)-sum(a[1],x=>x)),mx=Math.max(1,...ds.map(d=>sum(d[1],x=>x)));
+  drawMoney();const dp=$('#dep');if(!dp)return;const sv=S.dept;S.dept='';const base=pool();S.dept=sv;const ds=[...new Set(base.map(GK().f))].filter(Boolean).map(d=>[d,GROUPS.map((g,i)=>base.filter(r=>GK().f(r)===d&&gi(r.stage)===i).length)]).sort((a,b)=>b[1][0]-a[1][0]||sum(b[1],x=>x)-sum(a[1],x=>x)),mx=Math.max(1,...ds.map(d=>sum(d[1],x=>x)));
   const md={};base.filter(r=>r.stage==='미답변').forEach(r=>md[r.md||'미지정']=(md[r.md||'미지정']||0)+1);
-  dp.innerHTML=`<h2>${GK().t}별 현황</h2>${ds.map(([d,c])=>`<button data-a="dept" data-v="${esc(d)}" aria-pressed="${S.dept===d}" title="${GROUPS.map((g,i)=>g[0]+' '+c[i]).join(', ')}"><span><b>${esc(d)}</b><span>${c[0]?`<span class="late">미답변 ${c[0]}</span> / `:''}전체 ${sum(c,x=>x)}</span></span><span class="sb" style="width:${sum(c,x=>x)/mx*100}%">${c.map((n,i)=>n?`<i class="s${i}" style="flex:${n}"></i>`:'').join('')}</span></button>`).join('')}
+  dp.innerHTML=`<h2>${GK().t}별 현황</h2>${ds.map(([d,c])=>`<button data-a="dept" data-v="${esc(d)}" aria-pressed="${S.dept===d}" title="${GROUPS.map((g,i)=>g[0]+' '+c[i]).join(', ')}"><span><b>${esc(d)}</b><span>${c[0]?`<span class="late">미답변 ${c[0]}</span> / `:''}전체 ${sum(c,x=>x)}</span></span>${S.role==='admin'?`<span class="sub"><span>미처리 금액</span><b>${won1k(sum(base.filter(r=>GK().f(r)===d&&OPEN(r)),amt))}</b></span>`:''}<span class="sb" style="width:${sum(c,x=>x)/mx*100}%">${c.map((n,i)=>n?`<i class="s${i}" style="flex:${n}"></i>`:'').join('')}</span></button>`).join('')}
   <div class="key">${GROUPS.map((g,i)=>`<span class="st s${i}">${g[0]}</span>`).join('')}</div>${S.role==='admin'&&Object.keys(md).length?`<h2 style="border-top:1px solid var(--line);padding-top:14px">미답변 담당자</h2>${Object.entries(md).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="send"><span>${esc(n)}</span><b>${c}건</b></div>`).join('')}`:''}`}
 
 /* ---------- 상세 ---------- */
@@ -471,7 +534,7 @@ function drawCase(){
   ${r.photos?`<div class="pics">${Array.from({length:r.photos},(_,i)=>`<span id="pc${i}">불러오는 중</span>`).join('')}</div>`:'<div class="flag">첨부 사진 없음</div>'}
   <p class="why">${esc(r.why)}</p>
   <dl>${r.kind==='문의'?f('구분','영업 문의')+f('관련부서',r.dept):f('품목',r.item+(r.icode?` (${r.icode})`:''))+f('거래선',r.maker?r.maker+(r.vcode?` (${r.vcode})`:''):'')+f('수량',r.qty+'대'+(rejQ(r)>0?` 확정 (요청 ${reqQ(r)}대, 반려 ${rejQ(r)}대)`:''))+(reqM(r)?f('요청 모델',reqM(r)):'')+(r.adjWhy?f('조정 사유',`${r.adjWhy} (${r.adjBy})`):'')+f('유형',r.type)+f('판매 가능',r.sell)+f('요청내용',r.ask)+f('발생일자',r.occ)+f('담당 MD',r.md?`${r.md} (${r.dept})`:'')}${r.kind==='문의'||S.role==='branch'&&!('price'in r)?'':f('금액',r.price===''?'':`${won(amt(r))}원 (단가 ${won(r.price)}원)`)}${S.role==='branch'||r.kind==='문의'?'':f('귀책지점',r.blame)}${r.docNo?f('품의번호',r.docNo):''}</dl>
-  ${r.plan?`<section><h2>${rej?'자동 반려':r.plan===SCRAP?'MD 의견':'답변'}</h2><p class="why ${rej||r.plan===SCRAP?'bad':''}" style="margin-top:8px"><b>${esc(r.plan)}</b>${r.reply?'\n'+esc(r.reply):''}\n<span class="sub">${esc([r.replyBy,r.replyAt].filter(Boolean).join(' '))}</span></p>${rej&&S.role==='admin'?'<button class="btn dark" style="margin-top:10px" data-a="revive">반려 해제하고 MD 검토로 보내기</button>':''}</section>`:''}
+  ${r.plan||r.reply?`<section><h2>${rej?(r.plan==='자동 반려'?'자동 반려':'반려'):r.plan===SCRAP?'MD 의견':r.plan?'답변':'이전 답변'}</h2><p class="why ${rej||r.plan===SCRAP?'bad':''}" style="margin-top:8px">${r.plan?`<b>${esc(r.plan)}</b>`+(r.reply?'\n':''):''}${esc(r.reply||'')}\n<span class="sub">${esc([r.replyBy,r.replyAt].filter(Boolean).join(' '))}</span></p>${rej&&S.role==='admin'?'<button class="btn dark" style="margin-top:10px" data-a="revive">반려 해제하고 MD 검토로 보내기</button>':''}</section>`:''}
   ${recf(r)}${adjOk(r)?adjHtml(r):''}
   ${mdR&&!lock?`<section class="act"><h2>${r.stage==='확정대기'&&S.role==='admin'?'상품기획G 확정':r.stage==='폐기확정'?'다른 의견으로 변경':r.plan?'의견 다시 등록':'MD 검토 의견'}</h2>${r.stage==='폐기확정'?`<p class="note">등록하면 폐기 확정이 풀리고 새 의견대로 진행됩니다.${r.docNo?' 품의번호도 지워집니다.':''}</p>`:''}${r.stage==='확정대기'&&S.role==='admin'?'<button class="btn go" data-a="cfOne">폐기 확정</button><span class="sub">내용이 부족하면 추가 정보 요청을, 의견을 바꾸려면 다른 처리방안을 고르세요.</span>':''}<div class="chips">${PLANS.filter(p=>r.stage!=='폐기확정'||p!==SCRAP).map(p=>`<button data-a="plan" data-v="${p}" class="${p===SCRAP?'bad':''}" aria-pressed="${plan===p}">${p}</button>`).join('')}</div>
   <textarea id="rt" placeholder="지점에서 바로 따라 할 수 있게 적어 주세요."></textarea><button class="btn dark" data-a="reply">${esc(S.me.name)} 이름으로 등록</button></section>`:''}
@@ -515,6 +578,8 @@ function fltPop(k){fk=k;const f=FLT.find(x=>x[0]===k),c={};dRows(k).forEach(r=>f
 function docPop(){const p=picked(),old=[...new Set(p.map(r=>r.docNo).filter(Boolean))];
   $('#pop').innerHTML=`<form id="df" style="display:grid;gap:14px"><h2>선택한 ${p.length}건 품의번호</h2><p class="note">전자결재 상신 후 받은 문서번호를 입력하세요. 비워 두면 품의월과 차수로 관리번호(예: 폐기-${S.pm.slice(2).replace('-','')}-01)를 자동으로 붙입니다. 한 품의에 담긴 건은 모두 같은 번호가 됩니다.</p>
   <label class="f"><span>품의월</span><input type="month" id="dm" value="${S.pm}" required></label><label class="f"><span>품의번호</span><input id="dn" value="${old.length===1?esc(old[0]):''}" maxlength="40" placeholder="비우면 자동 번호"></label><div class="chips"><button class="btn go">저장</button><button type="button" class="btn" data-a="closePop">닫기</button></div></form>`;$('#pop').showModal()}
+/* 귀책지점의 지점코드. 본사·물류처럼 코드가 없는 곳은 빈칸 */
+const bcodeOf=n=>(S.branches.find(b=>b.name===n)||{}).code||'';
 const picked=()=>dRows().filter(r=>S.sel.has(r.no));
 const won1k=n=>won(Math.round(n/1000))+'천원';
 function dispView(){
@@ -525,8 +590,8 @@ function dispView(){
   ${S.step===1&&hms.length?`<div class="hms" role="group" aria-label="처리월">${['',...hms].map(m=>{const l=m?hl.filter(r=>r.planM===m):cnt[1];return `<button data-a="hm" data-v="${m}" aria-pressed="${S.hm===m}"><b>${m?mName(m)+' 이월':'이번 달 대상'}</b><span>${l.length}건 ${won1k(sum(l,amt))}</span></button>`}).join('')}</div>`:''}
   <section class="panel">${limBar(rows,p)}<div class="flt" role="group" aria-label="항목별 필터"><input type="search" id="dq" value="${esc(S.dq)}" placeholder="모델, 번호, 사유 검색" aria-label="검색">${FLT.map(f=>`<button data-a="flt" data-v="${f[0]}" class="${S.flt[f[0]]?'on':''}">${f[1]}${S.flt[f[0]]?': '+esc(S.flt[f[0]].length>1?S.flt[f[0]].length+'개':S.flt[f[0]][0]):''} ▾</button>`).join('')}${on?`<button class="lnk" data-a="fltClear">필터 해제 (${rows.length}/${tot}건)</button>`:''}</div>
   <div class="send" style="padding:0 14px 12px;flex-wrap:wrap"><div style="margin-right:auto">${Object.entries(fl).map(([k,n])=>`<span class="flag">${k} ${n}건</span>`).join('')||'<span class="sub">확인할 항목이 없습니다.</span>'}</div>${rows.some(r=>!r.blame)?'<button class="lnk" data-a="fillBlame">선택건 귀책을 접수지점으로 채우기</button>':''}</div>
-  ${rows.length?`<div class="scroll"><table class="tb"><thead><tr><th><input type="checkbox" id="all" aria-label="전체 선택" ${p.length===rows.length?'checked':''}></th><th>접수번호</th><th>상품</th><th>접수지점</th><th>부서</th><th class="num">수량</th><th class="num">재고단가</th><th class="num">금액</th><th>귀책지점</th><th>${S.step===0?'MD 의견':'품의번호·확인사항'}</th></tr></thead><tbody>${rows.map(r=>`<tr data-no="${esc(r.no)}"><td><input type="checkbox" data-sel aria-label="${esc(r.no)} 선택" ${S.sel.has(r.no)?'checked':''}></td><td class="nw">${esc(r.no)}</td><td><button class="m" data-a="open">${esc(r.model)}</button><span class="sub">${esc(r.maker||r.item)}</span>${adjTag(r)}</td><td class="nw">${esc(r.branch)}</td><td>${esc(r.dept)}</td><td class="num nw">${r.qty}${rejQ(r)>0?`<span class="sub">/${reqQ(r)}</span>`:''}${S.step<3?'<button class="lnk qa" data-a="adjGo">조정</button>':''}</td>
-  <td class="num"><input class="inl num" data-e="price" inputmode="numeric" style="width:104px" value="${r.price===''?'':won(r.price)}" aria-label="재고단가"></td><td class="num"><b>${r.price===''?'':won(amt(r))}</b></td><td><input class="inl" data-e="blame" style="width:128px" value="${esc(r.blame)}" list="bl" aria-label="귀책지점" placeholder="미지정"></td><td>${S.step===0?`<span class="sub">${esc(r.replyBy)}</span> ${esc(r.reply)}<br>`:r.docNo||held(r)?`<span class="nw">${esc(r.docNo)}</span>${shipTag(r)}<br>`:''}${r.holdWhy&&S.step===1?`<span class="sub">이월 사유: ${esc(r.holdWhy)}</span><br>`:''}${S.step===1&&holdEnd(r)<=thisM()?'<span class="flag">더 이월할 수 없음</span>':''}${flags(r).filter(f=>!/귀책|단가/.test(f)).map(f=>`<span class="flag">${f}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div><datalist id="bl">${S.branches.map(b=>`<option>${esc(b.name)}`).join('')}<option>본사<option>물류</datalist>`:`<div class="empty">${on?'필터 조건에 맞는 건이 없습니다.':['담당 MD가 폐기 의견을 등록하면 여기에 모입니다.','확정한 건이 여기에 모입니다.','이송을 시작한 건이 여기에 모입니다.','이 품의월에 완료된 건이 없습니다.'][S.step]}</div>`}</section>
+  ${rows.length?`<div class="scroll"><table class="tb"><thead><tr><th><input type="checkbox" id="all" aria-label="전체 선택" ${p.length===rows.length?'checked':''}></th><th>접수번호</th><th>상품</th><th>접수지점</th><th>부서</th><th class="num">수량</th><th class="num">재고단가</th><th class="num">금액</th><th>지점코드</th><th>귀책지점</th><th>${S.step===0?'MD 의견':'품의번호·확인사항'}</th></tr></thead><tbody>${rows.map(r=>`<tr data-no="${esc(r.no)}"><td><input type="checkbox" data-sel aria-label="${esc(r.no)} 선택" ${S.sel.has(r.no)?'checked':''}></td><td class="nw">${esc(r.no)}</td><td><button class="m" data-a="open">${esc(r.model)}</button><span class="sub">${esc(r.maker||r.item)}</span>${adjTag(r)}</td><td class="nw">${esc(r.branch)}</td><td>${esc(r.dept)}</td><td class="num nw">${r.qty}${rejQ(r)>0?`<span class="sub">/${reqQ(r)}</span>`:''}${S.step<3?'<button class="lnk qa" data-a="adjGo">조정</button>':''}</td>
+  <td class="num"><input class="inl num" data-e="price" inputmode="numeric" style="width:104px" value="${r.price===''?'':won(r.price)}" aria-label="재고단가"></td><td class="num"><b>${r.price===''?'':won(amt(r))}</b></td><td class="nw">${esc(bcodeOf(r.blame))}</td><td>${cbInput('blame',r.blame||'','class="inl" style="width:150px" aria-label="귀책지점"')}</td><td>${S.step===0?`<span class="sub">${esc(r.replyBy)}</span> ${esc(r.reply)}<br>`:r.docNo||held(r)?`<span class="nw">${esc(r.docNo)}</span>${shipTag(r)}<br>`:''}${r.holdWhy&&S.step===1?`<span class="sub">이월 사유: ${esc(r.holdWhy)}</span><br>`:''}${S.step===1&&holdEnd(r)<=thisM()?'<span class="flag">더 이월할 수 없음</span>':''}${flags(r).filter(f=>!/귀책|단가/.test(f)).map(f=>`<span class="flag">${f}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${on?'필터 조건에 맞는 건이 없습니다.':['담당 MD가 폐기 의견을 등록하면 여기에 모입니다.','확정한 건이 여기에 모입니다.','이송을 시작한 건이 여기에 모입니다.','이 품의월에 완료된 건이 없습니다.'][S.step]}</div>`}</section>
   ${rows.length?`<div class="dock"><strong>${p.length}건 ${sum(p,r=>r.qty)}대, ${won(sum(p,amt))}원</strong><button class="btn" data-a="xlsx" ${p.length?'':'disabled'}>엑셀 추출</button>${S.step?`<button class="btn" data-a="mkdoc" ${p.length?'':'disabled'}>품의서 만들기</button><button class="btn" data-a="docPop" ${p.length?'':'disabled'}>품의번호</button>`:''}${S.step===2?`<button class="btn" data-a="duePop" data-v="due" ${p.length?'':'disabled'}>이송 기한 변경</button>`:''}
   ${S.step===1?`<button class="btn" data-a="hold" data-v="sel" ${p.length?'':'disabled'}>처리월 이월</button>`:''}${S.step?`<button class="btn" data-a="back" data-v="${['','unconfirm','unship','undone'][S.step]}" ${p.length?'':'disabled'}>${['','폐기 확정 취소','이송 취소','완료 취소'][S.step]}</button>`:''}${S.step<3&&!(S.step===1&&S.hm)?`<button class="btn go" data-a="next" ${p.length?'':'disabled'}>${['폐기 확정','이송 진행 확정','처리 완료'][S.step]}</button>`:''}</div>`:''}`}
 let dueStep='';
@@ -547,16 +612,27 @@ function mkDoc(){
   const td='border:1px solid #999;padding:6px 8px;font-size:13px;',c=(v,s='')=>`<td style="${td}${s}">${v}</td>`,h=v=>`<th style="${td}background:#efece7;text-align:center">${v}</th>`,R='text-align:right;white-space:nowrap;',C='text-align:center;white-space:nowrap;',tbl=(a,b)=>`<table style="border-collapse:collapse;width:100%;margin:8px 0 18px"><thead><tr>${a.map(h).join('')}</tr></thead><tbody>${b.join('')}</tbody></table>`;
   const line=(n,v,k,u)=>`<tr>${c(n,C)}${c(won(v)+u,R)}${c(pv?won(pv[k])+u:'',R)}${c(pv?ratio(v,pv[k]):'자료 없음',C)}${c(py?won(py[k])+u:'',R)}${c(py?ratio(v,py[k]):'자료 없음',C)}</tr>`;
   const D=by(p,r=>r.dept),B=by(p,r=>r.blame),top=[...p].sort((a,b)=>amt(b)-amt(a)).slice(0,3),mv=p.filter(r=>/폐점|이송/.test(r.why)),old=p.filter(r=>daysOld(r)>=180),np=p.filter(r=>r.price===''),nb=p.filter(r=>!r.blame),nf=p.filter(r=>!r.photos),li=t=>`<p style="margin:4px 0">ㆍ${t}</p>`,H=t=>`<h3 style="font-size:16px;margin:20px 0 6px">${t}</h3>`;
-  $('#doc').innerHTML=`<div class="dbar"><h2>품의서 초안 <span class="sub">본문을 눌러 바로 고칠 수 있습니다</span></h2><button class="btn dark" data-a="copy">본문 복사</button>${demo&&demo.framed?'':'<button class="btn" data-a="print">인쇄/PDF</button>'}<button class="x" data-a="closeDoc" aria-label="닫기">×</button></div>
-  <div class="paper" id="paper" contenteditable="true" spellcheck="false"><h2 style="font-size:21px;margin:0 0 14px">긴급신고제 폐기확정 재고 자산삭감 품의 (${mm})</h2>
-  ${H('1. 결론')}${li(`판매불가 재고 <b>${p.length}건 ${Q}대, ${won(T)}원</b> 폐기 및 자산삭감 승인 요청`)}
+  $('#doc').innerHTML=`<div class="dbar"><h2>품의서 초안 <span class="sub">본문을 눌러 고친 뒤 저장하세요</span></h2><button class="btn go" data-a="docSave">문구 저장</button><button class="btn" data-a="docReset">처음 초안으로</button><button class="btn dark" data-a="copy">본문 복사</button>${demo&&demo.framed?'':'<button class="btn" data-a="print">인쇄/PDF</button>'}<button class="x" data-a="closeDoc" aria-label="닫기">×</button></div>
+  <p id="dnote" role="status" hidden></p><div class="paper" id="paper" contenteditable="true" spellcheck="false"><h2 data-sec="title" style="font-size:21px;margin:0 0 14px">긴급신고제 폐기확정 재고 자산삭감 품의 (${mm})</h2>
+  ${H('1. 결론')}<div data-sec="s1">${li(`판매불가 재고 <b>${p.length}건 ${Q}대, ${won(T)}원</b> 폐기 및 자산삭감 승인 요청`)}</div>
   ${H('2. 현황')}${tbl(['구분',mm,'전월','전월비','전년 동월','전년비'],[line('건수',p.length,'cnt','건'),line('수량',Q,'qty','대'),line('금액',T,'amt','원')])}
   ${tbl(['관련부서','건수','수량','금액(원)','비중'],D.map(d=>`<tr>${c(esc(d.k),C)}${c(d.n,R)}${c(d.q,R)}${c(won(d.a),R)}${c(pc(d.a),R)}</tr>`))}
-  ${H('3. 핵심 인사이트')}${li(`${esc(D[0].k)} 부서가 금액의 ${pc(D[0].a)} 차지 (${D[0].n}건 ${won1k(D[0].a)})`)}${p.length>3?li(`금액 상위 3건이 ${pc(sum(top,amt))} 차지: ${top.map(r=>esc(r.model)+' '+won1k(amt(r))).join(', ')}`):''}${mv.length?li(`폐점·이송 재고로 접수된 건 ${mv.length}건 ${won1k(sum(mv,amt))} (사유 문구 기준)`):''}${old.length?li(`발생 후 180일 이상 지나 접수된 건 ${old.length}건 ${won1k(sum(old,amt))}`):''}
-  ${H('4. 처리 계획')}${li('귀책지점 손실 반영: 결산 시 반영'+(nb.length?` (귀책 미지정 ${nb.length}건은 상신 전 확정)`:''))}${li('폐기 실물 처리 후 폐기 사진과 처리 확인서 보관')}${(l=>l.length?li(`월 처리 금액 관리를 위해 ${l.length}건 ${won1k(sum(l,amt))}은 ${mName(l.map(r=>r.planM).sort().pop())}까지 나누어 이월 처리`):'')(S.rows.filter(r=>r.plan===SCRAP&&held(r)))}${np.length?li(`<b>재고단가 미입력 ${np.length}건은 금액에서 빠져 있어 상신 전 입력 필요</b>`):''}${nf.length?li(`사진 미첨부 ${nf.length}건은 증빙 보완 필요`):''}
-  ${B.length>1||B[0].k!=='미지정'?H('[별첨 1] 귀책지점별 손실 반영')+tbl(['귀책지점','건수','수량','금액(원)'],B.map(d=>`<tr>${c(esc(d.k),C)}${c(d.n,R)}${c(d.q,R)}${c(won(d.a),R)}</tr>`)):''}
+  ${H('3. 현황 요약')}<div data-sec="s3">${li(`${esc(D[0].k)} 부서가 금액의 ${pc(D[0].a)} 차지 (${D[0].n}건 ${won1k(D[0].a)})`)}${p.length>3?li(`금액 상위 3건이 ${pc(sum(top,amt))} 차지: ${top.map(r=>esc(r.model)+' '+won1k(amt(r))).join(', ')}`):''}${mv.length?li(`폐점·이송 재고로 접수된 건 ${mv.length}건 ${won1k(sum(mv,amt))} (사유 문구 기준)`):''}${old.length?li(`발생 후 180일 이상 지나 접수된 건 ${old.length}건 ${won1k(sum(old,amt))}`):''}</div>
+  ${H('4. 처리 계획')}<div data-sec="s4">${li('귀책지점 손실 반영: 결산 시 반영'+(nb.length?` (귀책 미지정 ${nb.length}건은 상신 전 확정)`:''))}${li('폐기 실물 처리 후 폐기 사진과 처리 확인서 보관')}${(l=>l.length?li(`월 처리 금액 관리를 위해 ${l.length}건 ${won1k(sum(l,amt))}은 ${mName(l.map(r=>r.planM).sort().pop())}까지 나누어 이월 처리`):'')(S.rows.filter(r=>r.plan===SCRAP&&held(r)))}${np.length?li(`<b>재고단가 미입력 ${np.length}건은 금액에서 빠져 있어 상신 전 입력 필요</b>`):''}${nf.length?li(`사진 미첨부 ${nf.length}건은 증빙 보완 필요`):''}</div>
+  ${B.length>1||B[0].k!=='미지정'?H('[별첨 1] 귀책지점별 손실 반영')+tbl(['지점코드','귀책지점','건수','수량','금액(원)'],B.map(d=>`<tr>${c(esc(bcodeOf(d.k)),C)}${c(esc(d.k),C)}${c(d.n,R)}${c(d.q,R)}${c(won(d.a),R)}</tr>`)):''}
   ${H(`[별첨${B.length>1||B[0].k!=='미지정'?' 2':''}] 폐기 명세`)}${tbl(['번호','지점','부서','모델명','수량','단가','금액','사유'],[`<tr>${c('합계',C+'font-weight:700')}${c('')}${c('')}${c('')}${c(Q,R+'font-weight:700')}${c('')}${c(won(T),R+'font-weight:700')}${c('')}</tr>`].concat(p.map(r=>`<tr>${c(esc(r.no),C)}${c(esc(r.branch),C)}${c(esc(r.dept),C)}${c(esc(r.model))}${c(r.qty,R)}${c(r.price===''?'':won(r.price),R)}${c(r.price===''?'':won(amt(r)),R)}${c(esc(r.why.length>60?r.why.slice(0,60)+'…':r.why))}</tr>`)))}</div>`;
-  $('#doc').showModal()}
+  docDirty=false;docBase={month:m,n:p.length,amt:T};$('#doc').showModal();docLoad(m)}
+/* 제목과 1, 3, 4번 문구만 저장한다. 2번 표와 별첨은 선택한 건으로 매번 다시 만든다 */
+let docDirty=false,docBase=null;
+function docLines(el){let t='';const walk=n=>{if(n.nodeType===3){t+=n.nodeValue;return}if(n.nodeName==='BR'){t+='\n';return}const b=/^(B|STRONG)$/.test(n.nodeName),blk=/^(P|DIV|LI|H\d)$/.test(n.nodeName);if(blk)t+='\n';if(b)t+='**';n.childNodes.forEach(walk);if(b)t+='**';if(blk)t+='\n'};el.childNodes.forEach(walk);return t.split('\n').map(x=>x.trim()).filter(x=>x&&x!=='****')}
+const docHtml=l=>l.map(t=>`<p style="margin:4px 0">${esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</p>`).join('');
+function docNote(t,warn){const e=$('#dnote');if(!e)return;e.hidden=!t;e.textContent=t||'';e.className=warn?'warn':''}
+async function docLoad(m){let d;try{d=(await api('draft',{month:m})).draft}catch(e){return docNote('저장한 문구를 불러오지 못했습니다. '+e.message,true)}
+  if(!d||!d.sec||!docBase||docBase.month!==m||!$('#paper'))return;if(docDirty)return docNote('저장해 둔 문구가 있지만, 지금 고치는 중이라 덮어쓰지 않았습니다.',true);
+  for(const[k,l]of Object.entries(d.sec)){const e=$(`#paper [data-sec=${k}]`);if(!e||!Array.isArray(l))continue;if(k==='title')e.textContent=l.join(' ');else e.innerHTML=docHtml(l)}
+  const diff=d.n!==docBase.n||d.amt!==docBase.amt;docNote(`${d.by||''} ${d.at||''}에 저장한 문구입니다.`+(diff?` 저장 당시 ${d.n}건 ${won(d.amt)}원, 지금 선택은 ${docBase.n}건 ${won(docBase.amt)}원입니다. 문구 속 숫자를 확인해 주세요.`:''),diff)}
+async function docSave(){const sec={};document.querySelectorAll('#paper [data-sec]').forEach(e=>sec[e.dataset.sec]=e.dataset.sec==='title'?[e.textContent.trim()]:docLines(e));
+  const j=await api('draftSave',{month:docBase.month,draft:{sec,n:docBase.n,amt:docBase.amt}});docDirty=false;docNote(`${j.by} ${j.at}에 저장했습니다. 다음에 ${+docBase.month.slice(5)}월 품의서를 열면 이 문구가 나옵니다.`);toast('문구를 저장했습니다.')}
 async function copyDoc(){const e=$('#paper'),html=e.innerHTML;try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([e.innerText],{type:'text/plain'})})])}catch{const s=getSelection(),r=document.createRange();r.selectNodeContents(e);s.removeAllRanges();s.addRange(r);const ok=document.execCommand('copy');s.removeAllRanges();if(!ok)throw Error('복사가 막혀 있습니다. 본문을 직접 선택해 복사해 주세요.')}toast('복사했습니다. 전자결재 본문에 붙여넣으세요.')}
 let xl;const loadXl=()=>xl??=new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.crossOrigin='anonymous';s.onload=()=>y();s.onerror=()=>{xl=null;n(Error('엑셀 도구를 불러오지 못했습니다. 네트워크를 확인해 주세요.'))};document.head.append(s)});
 const imgSize=s=>new Promise(y=>{const i=new Image();i.onload=()=>y([i.naturalWidth,i.naturalHeight]);i.onerror=()=>y([1,1]);i.src=s});
@@ -566,10 +642,10 @@ async function xlsx(){
     w.getRow(3).values=cols.map(c=>c[0]);cols.forEach((c,i)=>{const k=w.getColumn(i+1);k.width=c[1];if(c[2])k.numFmt=c[2]});rows.forEach(r=>w.addRow(r));if(tot){w.getRow(2).values=tot;w.autoFilter={from:{row:3,column:1},to:{row:3,column:cols.length}}}
     w.eachRow((r,n)=>{if(n<(tot?2:3))return;for(let i=1;i<=cols.length;i++){const x=r.getCell(i);x.border=box;x.alignment={vertical:'middle',wrapText:true,horizontal:n===3?'center':cols[i-1][2]?'right':undefined};if(n<4){x.font={bold:true,size:n===2?12:11};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:n===2?'FFFDEAE5':'FFE7E4DF'}}}}});return w}
   const N='#,##0',n=p.length,ref=r=>r+3;
-  sh('폐기명세',[['접수번호',11],['접수일자',12],['발생일자',12],['지점',15],['접수자',9],['부서',7],['담당MD',9],['품목',13],['거래선코드',11],['거래선명',22],['모델명',24],['수량',7,N],['재고단가',12,N],['금액',13,N],['유형',14],['사유',52],['MD 의견',28],['귀책지점',13],['상태',10],['품의번호',16],['요청모델',22],['요청수량',9,N],['반려수량',9,N],['조정사유',30],['처리예정월',11],['이월사유',24]],
-    p.map((r,i)=>[r.no,String(r.ts).slice(0,10),r.occ,r.branch,r.by,r.dept,r.md,r.item,r.vcode,r.maker,r.model,r.qty,r.price===''?null:+r.price,{formula:`L${ref(i+1)}*M${ref(i+1)}`,result:amt(r)},r.type,r.why,r.reply||r.plan,r.blame,r.stage,r.docNo,r.reqModel||r.model,reqQ(r),rejQ(r),r.adjWhy,r.planM,r.holdWhy]),
-    ['합계',,,,,,,,,,,{formula:`SUBTOTAL(109,L4:L${n+3})`,result:sum(p,r=>r.qty)},,{formula:`SUBTOTAL(109,N4:N${n+3})`,result:sum(p,amt)},,,,,,,,{formula:`SUBTOTAL(109,V4:V${n+3})`,result:sum(p,reqQ)},{formula:`SUBTOTAL(109,W4:W${n+3})`,result:sum(p,rejQ)}]);
-  const g=(name,f)=>{const b=by(p,f);sh(name,[[name.slice(0,4),16],['건수',9,N],['수량',9,N],['금액(원)',16,N]],b.map(d=>[d.k,d.n,d.q,d.a]),['합계',...[['B',n],['C',sum(p,r=>r.qty)],['D',sum(p,amt)]].map(([k,v])=>({formula:`SUBTOTAL(109,${k}4:${k}${b.length+3})`,result:v}))])};g('귀책지점별',r=>r.blame);g('관련부서별',r=>r.dept);
+  sh('폐기명세',[['접수번호',11],['접수일자',12],['발생일자',12],['지점',15],['접수자',9],['부서',7],['담당MD',9],['품목',13],['거래선코드',11],['거래선명',22],['모델명',24],['수량',7,N],['재고단가',12,N],['금액',13,N],['유형',14],['사유',52],['MD 의견',28],['지점코드',10],['귀책지점',13],['상태',10],['품의번호',16],['조정사유',30],['처리예정월',11],['이월사유',24]],
+    p.map((r,i)=>[r.no,String(r.ts).slice(0,10),r.occ,r.branch,r.by,r.dept,r.md,r.item,r.vcode,r.maker,r.model,r.qty,r.price===''?null:+r.price,{formula:`L${ref(i+1)}*M${ref(i+1)}`,result:amt(r)},r.type,r.why,r.reply||r.plan,bcodeOf(r.blame),r.blame,r.stage,r.docNo,r.adjWhy,r.planM,r.holdWhy]),
+    ['합계',,,,,,,,,,,{formula:`SUBTOTAL(109,L4:L${n+3})`,result:sum(p,r=>r.qty)},,{formula:`SUBTOTAL(109,N4:N${n+3})`,result:sum(p,amt)}]);
+  const g=(name,f,code)=>{const b=by(p,f),o=code?1:0,L=i=>'ABCDE'[i+o];sh(name,[...(code?[['지점코드',10]]:[]),[name.slice(0,4),16],['건수',9,N],['수량',9,N],['금액(원)',16,N]],b.map(d=>[...(code?[code(d.k)]:[]),d.k,d.n,d.q,d.a]),['합계',...(code?['']:[]),...[n,sum(p,r=>r.qty),sum(p,amt)].map((v,i)=>({formula:`SUBTOTAL(109,${L(i+1)}4:${L(i+1)}${b.length+3})`,result:v}))])};g('귀책지점별',r=>r.blame,bcodeOf);g('관련부서별',r=>r.dept);
   const mx=Math.max(1,...p.map(r=>r.photos)),w=sh('사진대지',[['접수번호',11],['지점',14],['모델명',24],['수량',7,N],['사유',44],...Array.from({length:mx},(_,i)=>['사진'+(i+1),20])],p.map(r=>[r.no,r.branch,r.model,r.qty,r.why]));
   const jobs=[];p.forEach((r,i)=>{w.getRow(i+4).height=112;for(let j=0;j<r.photos;j++)jobs.push([r,i,j])});let bad=0;
   await Promise.all(Array.from({length:4},async()=>{while(jobs.length){const[r,i,j]=jobs.shift();try{const s=await picOf(r.no,j),[a,b]=await imgSize(s),k=Math.min(132/a,140/b);w.addImage(wb.addImage({base64:s,extension:s.includes('image/png')?'png':'jpeg'}),{tl:{col:5+j+.04,row:i+3+.03},ext:{width:a*k,height:b*k}})}catch{bad++;w.getCell(i+4,6+j).value='사진 불러오기 실패'}}}));
@@ -622,10 +698,12 @@ async function impGo(){const l=imp.rows,out=[];
   try{await busy('기존 접수를 반영하고 있습니다',async()=>{for(let i=0;i<l.length;i+=4){$('#wc').textContent=`${i} / ${l.length}건 완료`;out.push(...(await api('import',{src:imp.src,rows:l.slice(i,i+4)})).out)}})}
   finally{out.forEach(o=>o.row&&put(o.row));if(out.length)draw()}
   const ok=out.filter(o=>o.row),sk=out.filter(o=>o.skip),er=out.filter(o=>o.error);imp=null;
-  $('#pop').innerHTML=`<div style="display:grid;gap:12px"><h2>${ok.length}건을 반영했습니다</h2>${sk.length?`<p class="note">이미 있어 그대로 둔 건: ${esc(sk.map(o=>o.no+(o.other?'(모델 다름)':'')).join(', '))}</p>`:''}${er.length?`<p class="late" style="white-space:normal;margin:0">반영하지 못한 건: ${esc(er.map(o=>`${o.no} ${o.error}`).join(', '))}</p>`:''}<div class="chips"><button class="btn go" data-a="impSee">폐기 품의에서 보기</button><button class="btn" data-a="closePop">닫기</button></div></div>`}
+  $('#pop').innerHTML=`<div style="display:grid;gap:12px"><h2>${ok.length}건을 반영했습니다</h2>${sk.length?`<p class="note">이미 있어 그대로 둔 건: ${esc(sk.map(o=>o.no+(o.other?'(모델 다름)':'')).join(', '))}</p>`:''}${er.length?`<p class="late" style="white-space:normal;margin:0">반영하지 못한 건: ${esc(er.map(o=>`${o.no} ${o.error}`).join(', '))}</p>`:''}<div class="chips"><button class="btn go" data-a="${ok.some(o=>o.row.stage==='폐기확정')?'impSee':'impList'}">${ok.some(o=>o.row.stage==='폐기확정')?'폐기 품의에서 보기':'처리 현황에서 보기'}</button><button class="btn" data-a="closePop">닫기</button></div></div>`}
 
 /* ---------- 이벤트 ---------- */
 const A={
+  impList:()=>{$('#pop').close();S.view='list';S.g=-1;S.month=S.dept=S.q='';S.shown=100;draw();scrollTo(0,0)},
+  moneyGo:()=>{S.view='disp';S.step=1;S.hm='';S.flt={};S.dq='';S.pm=thisM();selAll();draw();scrollTo(0,0)},
   impSee:()=>{$('#pop').close();S.view='disp';S.step=1;S.hm='';S.flt={};S.dq='';S.pm=thisM();selAll();draw();scrollTo(0,0)},
   rsOk:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';return}run(()=>resetDone(b.dataset.v,'approve'))},rsNo:b=>run(()=>resetDone(b.dataset.v,'reject')),
   as:b=>run(()=>switchAs(b.dataset.v)),
@@ -636,7 +714,7 @@ const A={
   out:()=>leave(),
   role:b=>run(async()=>(S.as=null,S.tp=null,enter)(await api('login',{emp:b.dataset.v,pw:'demo1234'}))),
   open1:b=>openCase(b.dataset.no),
-  chip:b=>{F[b.dataset.k]=b.dataset.v;keepDraft();if(b.dataset.k==='kind')draw();else b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
+  chip:b=>{unmiss(b);F[b.dataset.k]=b.dataset.v;keepDraft();if(b.dataset.k==='kind')draw();else b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
   addItem:()=>{F.items.push(newItem());drawItems()},
   delItem:b=>{F.items.splice(+b.closest('.it').dataset.i,1);drawItems()},
   q:b=>{const it=F.items[+b.closest('.it').dataset.i];it.qty=Math.max(1,(+it.qty||1)+ +b.dataset.v);b.parentNode.querySelector('input').value=it.qty;showInfo()},
@@ -662,7 +740,10 @@ const A={
   fillBlame:()=>run(async()=>{const l=picked().filter(r=>!r.blame);if(!l.length)throw Error('귀책 미지정 건을 선택해 주세요.');await busy('귀책지점을 저장하고 있습니다',async()=>{for(const[i,r]of l.entries()){$('#wc').textContent=`${i+1} / ${l.length}건`;put((await api('edit',{no:r.no,blame:r.branch})).row)}});draw();toast(`${l.length}건의 귀책지점을 채웠습니다.`)}),
   next:()=>S.step===1?duePop('ship'):run(()=>batch(...S.step?['done',{},'처리 완료로 바꿨습니다.']:['confirm',{},'폐기를 확정했습니다.'])),duePop:b=>duePop(b.dataset.v),
   shipAll:()=>run(()=>shipSet('ship',S.rows.filter(r=>r.stage==='폐기확정'&&!held(r)))),dueAll:b=>run(()=>shipSet('due',S.rows.filter(r=>r.stage==='물류이송'&&r.shipDue===b.dataset.v))),back:b=>sure(b,()=>run(()=>batch(b.dataset.v,{},'한 단계 되돌렸습니다.')),b.dataset.v==='unconfirm'&&picked().some(r=>r.docNo)),
-  xlsx:()=>run(xlsx),mkdoc:mkDoc,copy:()=>run(copyDoc),print:()=>print(),closeDoc:()=>$('#doc').close()};
+  xlsx:()=>run(xlsx),mkdoc:mkDoc,copy:()=>run(copyDoc),print:()=>print(),closeDoc:b=>{if(docDirty&&!b.dataset.sure){b.dataset.sure=1;docNote('저장하지 않은 수정 내용이 있습니다. 닫기(×)를 한 번 더 누르면 버리고 닫습니다.',true);return}docDirty=false;$('#doc').close()},
+  docSave:()=>run(docSave),docReset:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 저장 문구 삭제';return}run(async()=>{await api('draftSave',{month:docBase.month,draft:null});mkDoc();toast('처음 초안으로 되돌렸습니다.')})}};
+$('#doc').addEventListener('input',()=>{docDirty=true});
+$('#doc').addEventListener('cancel',e=>{if(docDirty){e.preventDefault();docNote('저장하지 않은 수정 내용이 있습니다. 문구를 저장하거나 닫기(×)를 두 번 눌러 주세요.',true)}});
 document.addEventListener('click',e=>{
   if(e.target===$('#dt'))return $('#dt').close();
   const b=e.target.closest('[data-a]');if(b)return A[b.dataset.a](b);
@@ -685,7 +766,9 @@ document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='cf')run(async()=>{S.conf=(await busy('설정을 저장하고 있습니다',()=>api('conf',{days:$('#cd').value,showPrice:$('#cp1').checked,limit:$('#cl').value.replace(/\D/g,'')||0,types:cfL.types.map(x=>x.trim()).filter(Boolean),asks:cfL.asks.map(x=>x.trim()).filter(Boolean)}))).conf;cfL=null;if(S.tp)S.tp.j.conf=S.conf;draw();toast('설정을 저장했습니다.')});
   if(e.target.id==='pf'){const l=$('#pt').value.split(/\r?\n/).map(x=>x.split(/\t|,|\s{2,}/).map(s=>s.trim())).filter(x=>x[0]).map(x=>({...newItem(),model:x[0],qty:Math.max(1,parseInt(x[1])||1)}));
     if(!l.length)return toast('붙여넣은 내용이 없습니다.');F.items=F.items.filter(i=>i.model||i.photos.length).concat(l);$('#pop').close();drawItems();look();toast(`${l.length}개 상품을 추가했습니다.`)}});
-document.addEventListener('input',e=>{const t=e.target,it=t.closest('.it');if(t.closest('#reg'))$('#ferr').textContent='';
+const unmiss=e=>{const box=e.closest&&e.closest('.miss');if(box){box.classList.remove('miss');delete box.dataset.miss;const f=$('#ferr');if(f)f.textContent=''}};
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#reg'))unmiss(e.target)});
+document.addEventListener('input',e=>{const t=e.target,it=t.closest('.it');if(t.closest('#reg')&&!t.dataset.cb)unmiss(t);if(t.closest('#reg'))$('#ferr').textContent='';
   if(it&&t.dataset.f&&t.type!=='file'){const o=F.items[+it.dataset.i];o[t.dataset.f]=t.value;if(t.dataset.f==='model'){delete o.info;lookSoon()}showInfo();keepDraft()}
   const k={fwhy:'why',focc:'occ',ftitle:'title'}[t.id];if(k){F[k]=t.value;keepDraft();if(k==='occ')$('#occw').innerHTML=occHtml()}
   if(t.dataset.o)cfL[t.dataset.o][+t.dataset.i]=t.value;
@@ -705,7 +788,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='all'){dRows().forEach(r=>t.checked?S.sel.add(r.no):S.sel.delete(r.no));draw()}
   if('sel'in t.dataset){const n=t.closest('tr').dataset.no;t.checked?S.sel.add(n):S.sel.delete(n);draw()}
   if(t.dataset.e){const no=t.closest('tr').dataset.no,v=t.dataset.e==='price'?t.value.replace(/[^\d]/g,''):t.value.trim();run(async()=>{put((await api('edit',{no,[t.dataset.e]:v})).row);draw();toast('저장했습니다.')})}});
-const d=ls.get('draft',null);if(d&&d.items&&d.items.length)F={...blank(),...d};
+cbBind();
+const d=ls.get('draft',null);if(d&&d.items&&d.items.length){if(!d.v)d.sell='';F={...blank(),...d,v:2}}
 if(demo){S.pm=demo.month;A.role({dataset:{v:demo.people[4][0]}})}
 else{const k=ls.get('key',null);if(k&&/^https:/.test(CFG.GAS_URL)){resume(k).catch(e=>{if(/^다시 접속해/.test(e.message)){ls.set('key',null);ls.set('snap',null)}if(S.role)return toast(e.message);S.key=S.role='';draw();$('#gerr').textContent=e.message})}else draw()}
 }
