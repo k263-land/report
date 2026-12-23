@@ -20,6 +20,8 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .sub{color:var(--sub);font-size:13px}
 /* 머리띠 */
+.top .guide{flex:none;color:inherit;text-decoration:none;font-size:13px;white-space:nowrap;border:1px solid rgba(243,240,234,.45);border-radius:8px;padding:7px 10px}
+@media(max-width:520px){.top .guide{padding:7px 8px}.top .guide span{display:none}.top>div{gap:8px}.top>div>b{font-size:16px;white-space:nowrap}.top .who{gap:6px}.top .who button{padding-left:8px;padding-right:8px;white-space:nowrap}}
 .top{background:var(--bar);color:#f3f0ea;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5}
 .top>div{max-width:1320px;margin:auto;display:flex;align-items:center;gap:28px;height:74px}
 .top b{font-size:20px;letter-spacing:-.02em;white-space:nowrap}
@@ -198,7 +200,7 @@ main{padding:18px 14px 96px}.sec{padding:18px 16px}
 @media print{body>*:not(#doc){display:none!important}#doc{position:static;width:auto;height:auto;display:block;overflow:visible}.dbar{display:none}.paper{overflow:visible;padding:0}@page{size:A4;margin:14mm}tr,img{break-inside:avoid}}
 </style></head><body>
 <div class="busy" id="busy" hidden></div>
-<header class="top"><div><b>긴급신고제</b><nav id="nav" aria-label="메뉴"></nav><div class="who" id="who"></div></div></header>
+<header class="top"><div><a id="guide" class="guide" target="_top" aria-label="상품팀 판촉 종합 가이드로 돌아가기">‹ <span>판촉 </span>가이드</a><b>긴급신고제</b><nav id="nav" aria-label="메뉴"></nav><div class="who" id="who"></div></div></header>
 <div class="demo" id="demo" hidden></div>
 <main id="app"></main>
 <dialog id="dt" aria-label="접수건 상세"></dialog>
@@ -209,7 +211,9 @@ main{padding:18px 14px 96px}.sec{padding:18px 16px}
 <div id="cbl" popover="manual" role="listbox" aria-label="지점 후보"></div>
 <script>
 /* ============ 설정: 구글 Apps Script 웹 앱 주소(/exec)만 넣으면 된다. 비밀번호는 절대 이 파일에 적지 않는다. ============ */
-const CFG={GAS_URL:'https://script.google.com/macros/s/AKfycbyYTiTF0RUC3BRZ7xokWJEqqziXyKXtMnifIKFLfucl9yODGZhFctS5hnU5NKksAy6LLw/exec',SLA_DAYS:2,SHIP_NOTE:'*참고 : 물류이송 일정은 상품기획G 별도 안내'};
+const CFG={GAS_URL:'https://script.google.com/macros/s/AKfycbyYTiTF0RUC3BRZ7xokWJEqqziXyKXtMnifIKFLfucl9yODGZhFctS5hnU5NKksAy6LLw/exec',SLA_DAYS:2,
+  /* 돌아갈 판촉 종합 가이드 주소. 지금은 테스트 배포(/dev)라 정식 배포 후 /exec 주소로 바꾼다. 가이드 링크에 ?back=주소를 붙이면 그 주소가 우선한다 */
+  GUIDE_URL:'https://script.google.com/macros/s/AKfycbya9HMjgFxC6p_cVSzB7CVlwxwl7VPmH4c1_Wm2a5U/dev',SHIP_NOTE:'*참고 : 물류이송 일정은 상품기획G 별도 안내'};
 </script>
 <script>
 {
@@ -790,6 +794,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.e){const no=t.closest('tr').dataset.no,v=t.dataset.e==='price'?t.value.replace(/[^\d]/g,''):t.value.trim();run(async()=>{put((await api('edit',{no,[t.dataset.e]:v})).row);draw();toast('저장했습니다.')})}});
 cbBind();
 const d=ls.get('draft',null);if(d&&d.items&&d.items.length){if(!d.v)d.sell='';F={...blank(),...d,v:2}}
+/* 돌아가기 주소는 구글 Apps Script 웹 앱만 받는다(임의 사이트로 보내는 링크 방지) */
+(()=>{const ok=u=>/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/(a\/[^/]+\/)?s\/[\w-]+\/(exec|dev)([?#].*)?$/.test(u||''),q=new URLSearchParams(location.search).get('back');if(ok(q))ls.set('back',q);const b=ls.get('back',null);$('#guide').href=ok(b)?b:CFG.GUIDE_URL})();
 if(demo){S.pm=demo.month;A.role({dataset:{v:demo.people[4][0]}})}
 else{const k=ls.get('key',null);if(k&&/^https:/.test(CFG.GAS_URL)){resume(k).catch(e=>{if(/^다시 접속해/.test(e.message)){ls.set('key',null);ls.set('snap',null)}if(S.role)return toast(e.message);S.key=S.role='';draw();$('#gerr').textContent=e.message})}else draw()}
 }
