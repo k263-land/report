@@ -118,6 +118,7 @@ table{border-collapse:collapse;width:100%}
 .tb td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tb th.num{text-align:right}
 .tb tbody tr[data-no]{cursor:pointer}.tb tbody tr[data-no]:hover{background:var(--soft)}
+.tb.cards td,.tb.cards th{padding-inline:8px}.tb td.op{min-width:104px}.tb td.op .sub{max-width:150px}.tb.cards td:nth-child(2){min-width:130px}.tb .op b{display:block;font-size:14px}.tb .op b.bad{color:var(--red)}.tb .op .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb .m{font-weight:650;display:block;text-align:left}
 .nw{white-space:nowrap}
 .empty{padding:52px 20px;text-align:center;color:var(--sub)}
@@ -203,7 +204,7 @@ main{padding:18px 14px 96px}.sec{padding:18px 16px}
 .stages{grid-template-columns:repeat(3,minmax(0,1fr))}.stages button{border-top:1px solid var(--line)}.stages button:nth-child(3n+1){border-left:0}.stages strong{font-size:27px}.stages button{padding:12px 4px;text-align:center}.stages .st{font-size:12px;gap:4px;justify-content:center;white-space:nowrap}.stages .sub{display:none}
 .tools{grid-template-columns:1fr 1fr}.tools>:first-child{grid-column:1/-1}
 .tb.cards thead{display:none}.tb.cards tr[data-no]{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:13px 16px;gap:2px 12px;border-bottom:1px solid var(--line)}
-.tb.cards td{border:0;padding:0}.tb.cards .h{display:none}.tb.cards .w{grid-column:1/-1}
+.tb.cards td{border:0;padding:0}.tb.cards .h{display:none}.tb.cards td.op{grid-column:1/-1;min-width:0;margin-top:4px}.tb.cards td.op .sub{max-width:100%}.tb.cards td.op.none{display:none}.tb.cards .op b{display:inline;margin-right:6px}.tb.cards .op b:before{content:'MD 의견 · ';color:var(--sub);font-weight:500}.tb.cards .w{grid-column:1/-1}
 .steps{grid-template-columns:1fr 1fr}.steps button{padding:10px 14px}.steps b{font-size:17px}.steps .sub{font-size:13px}
 .dock{margin-inline:-14px;border-radius:0;bottom:calc(66px + env(safe-area-inset-bottom))}.dock strong{width:100%}.dock{gap:8px;padding:12px 14px}.dock .btn,.dock input,.dock select{flex:1 1 auto}.dock .btn{padding:0 10px}
 .dh,.db{padding-inline:16px}#doc{width:100vw;height:100dvh;border-radius:0}}
@@ -500,9 +501,9 @@ function drawList(){
   const hint=[lt?`<span class="late">${lt}건 기한 초과</span>`:'기한 초과 없음',rows1(by[1]),'발생일 초과, MD 반려',rows2(by[3]),'재고소진, 지점/MD 완료처리','처리·대상 제외'];
   $('#stg').innerHTML=`<div class="panel stages">${GROUPS.map((g,i)=>`<button data-a="grp" data-v="${i}" aria-pressed="${S.g===i}"><span class="st s${i}">${g[0]}</span><strong>${by[i].length}</strong>${S.role==='admin'?`<span class="won">${won1k(sum(by[i],amt))}</span>`:''}<span class="sub">${hint[i]}</span></button>`).join('')}</div>`;
   let rows=S.g<0?all:by[S.g];if(S.g===0)rows=[...rows].sort((a,b)=>String(a.ts).localeCompare(b.ts));
-  $('#lt').innerHTML=rows.length?`<div class="scroll"><table class="tb cards"><thead><tr><th>상태</th><th>상품</th><th>지점</th><th>담당</th><th>요청</th><th>접수일</th></tr></thead><tbody>${rows.slice(0,S.shown).map(r=>`<tr data-no="${esc(r.no)}">
+  $('#lt').innerHTML=rows.length?`<div class="scroll"><table class="tb cards"><thead><tr><th>상태</th><th>상품</th><th>지점</th><th>담당</th><th>지점 요청</th><th>MD 의견</th><th>접수일</th></tr></thead><tbody>${rows.slice(0,S.shown).map(r=>`<tr data-no="${esc(r.no)}">
   <td class="w">${pill(r.stage)}${late(r)?` <span class="late">${bizDays(r.ts)}영업일 경과</span>`:''}${shipTag(r)}${adjTag(r)}</td><td><button class="m" data-a="open">${esc(r.model||r.why.slice(0,30))}</button><span class="sub">${esc([r.no,r.kind==='문의'?'영업 문의':r.item,r.qty>1?r.qty+'대':''].filter(Boolean).join(' · '))}</span></td>
-  <td class="nw">${esc(r.branch)}</td><td class="nw">${esc(r.md||'미지정')} <span class="sub">${esc(r.dept)}</span></td><td class="nw h">${esc(r.ask||'확인')}</td><td class="nw">${esc(String(r.ts).slice(2,10).replace(/-/g,'.'))}</td></tr>`).join('')}</tbody></table></div>${rows.length>S.shown?'<div class="empty"><button class="btn" data-a="more">더 보기</button></div>':''}`
+  <td class="nw">${esc(r.branch)}</td><td class="nw">${esc(r.md||'미지정')} <span class="sub">${esc(r.dept)}</span></td><td class="nw h">${esc(r.ask||'확인')}</td>${mdCell(r)}<td class="nw">${esc(String(r.ts).slice(2,10).replace(/-/g,'.'))}</td></tr>`).join('')}</tbody></table></div>${rows.length>S.shown?'<div class="empty"><button class="btn" data-a="more">더 보기</button></div>':''}`
   :`<div class="empty">${S.rows.length?'조건에 맞는 접수건이 없습니다.':'아직 접수된 건이 없습니다.'}</div>`;
   drawMoney();const dp=$('#dep');if(!dp)return;const sv=S.dept;S.dept='';const base=pool();S.dept=sv;const ds=[...new Set(base.map(GK().f))].filter(Boolean).map(d=>[d,GROUPS.map((g,i)=>base.filter(r=>GK().f(r)===d&&gi(r.stage)===i).length)]).sort((a,b)=>b[1][0]-a[1][0]||sum(b[1],x=>x)-sum(a[1],x=>x)),mx=Math.max(1,...ds.map(d=>sum(d[1],x=>x)));
   const md={};base.filter(r=>r.stage==='미답변').forEach(r=>md[r.md||'미지정']=(md[r.md||'미지정']||0)+1);
@@ -547,6 +548,9 @@ function chatHtml(r,log,i=-1,mode){
     return `<li class="sys"><span class="sub">${esc(l.act)} · ${esc(l.by)} ${esc(l.ts)}</span>${l.text||edit?`<div class="sub">${body}</div>`:''}${lks}</li>`}).join('')}
 function drawLog(i=-1,mode){if($('#lg'))$('#lg').innerHTML=chatHtml(S.rows.find(x=>x.no===cur),LG,i,mode)}
 async function logEdit(j,op,text){const l=LG[j],r=await busy(op==='del'?'이력을 삭제하고 있습니다':'이력을 수정하고 있습니다',()=>api('logEdit',{no:cur,row:l.row,ts:l.ts,act:l.act,was:l.text,op,text}));put(r.row);draw();drawCase();caseMore(cur);toast(op==='del'?'이력을 삭제했습니다.':'이력을 수정했습니다.')}
+/* 목록의 MD 의견: 처리방안과 적은 내용 한 줄 */
+function mdCell(r){const op=r.stage==='보완요청'?'추가 정보 요청':r.stage==='미답변'?'':r.plan||'',t=op?r.reply||'':'';
+  return `<td class="op${op?'':' none'}">${op?`<b class="${op===SCRAP||/반려/.test(op)?'bad':''}">${esc(op)}</b>${t?`<span class="sub" title="${esc(t)}">${esc(t)}</span>`:''}`:'<span class="sub">-</span>'}</td>`}
 function caseMore(no){drawCp();
   const r=S.rows.find(x=>x.no===no);
   for(let i=0;i<r.photos;i++)picOf(no,i).then(s=>{const e=$(`#pc${i}`);if(e&&cur===no)e.outerHTML=`<img src="${s}" alt="${esc(r.model)} 사진 ${i+1}">`}).catch(()=>{const e=$(`#pc${i}`);if(e)e.textContent='불러오기 실패'});
