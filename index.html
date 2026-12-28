@@ -111,7 +111,9 @@ label.f,.f{display:block}.f>span{display:block;font-weight:650;font-size:14px;ma
 .stages button[aria-pressed=true]{background:var(--ink);color:var(--panel)}.stages button[aria-pressed=true] .sub,.stages button[aria-pressed=true] .late{color:inherit}
 .prop{display:flex;height:8px;gap:2px;margin-bottom:14px}.prop i{background:var(--c);border-radius:2px}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) 130px 140px;gap:8px;padding:12px}
+.tools{display:grid;grid-template-columns:150px minmax(0,1fr) 130px 140px;gap:8px;padding:12px}
+tr.pick{cursor:pointer}tr.pick:hover,tr.pick[aria-pressed=true]{background:var(--soft)}tr.pick[aria-pressed=true] th{font-weight:700}
+#pop.wide{width:min(920px,94vw);max-width:94vw}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 .tb th{font-size:13px;color:var(--sub);font-weight:600;text-align:left;padding:9px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft)}
@@ -202,7 +204,7 @@ main{padding:18px 14px 96px}.sec{padding:18px 16px}
 .ship:not(.on){margin-left:0;text-align:right;white-space:nowrap}.flow{gap:4px}.flow li{font-size:13px}.flow .sub{font-size:12px}.flt input{width:100%}
 .send.panel{position:sticky;bottom:66px;border-radius:10px 10px 0 0;margin:0 -14px;padding:12px 16px;box-shadow:0 -1px 0 var(--line)}.send .btn{flex:1;min-height:52px;font-size:17px}
 .stages{grid-template-columns:repeat(3,minmax(0,1fr))}.stages button{border-top:1px solid var(--line)}.stages button:nth-child(3n+1){border-left:0}.stages strong{font-size:27px}.stages button{padding:12px 4px;text-align:center}.stages .st{font-size:12px;gap:4px;justify-content:center;white-space:nowrap}.stages .sub{display:none}
-.tools{grid-template-columns:1fr 1fr}.tools>:first-child{grid-column:1/-1}
+.tools{grid-template-columns:1fr 1fr}.tools>#ls,.tools>#lq{grid-column:1/-1}
 .tb.cards thead{display:none}.tb.cards tr[data-no]{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:13px 16px;gap:2px 12px;border-bottom:1px solid var(--line)}
 .tb.cards td{border:0;padding:0}.tb.cards .h{display:none}.tb.cards td.op{grid-column:1/-1;min-width:0;margin-top:4px}.tb.cards td.op .sub{max-width:100%}.tb.cards td.op.none{display:none}.tb.cards .op b{display:inline;margin-right:6px}.tb.cards .op b:before{content:'MD 의견 · ';color:var(--sub);font-weight:500}.tb.cards .w{grid-column:1/-1}
 .steps{grid-template-columns:1fr 1fr}.steps button{padding:10px 14px}.steps b{font-size:17px}.steps .sub{font-size:13px}
@@ -362,7 +364,7 @@ async function switchAs(role,id){
 }
 async function enter(j){
   if(j.me.role==='admin'){S.tp={j,branches:j.branches,depts:[...new Set(['PL','PS','PI',...j.items.map(i=>i.dept)])].filter(d=>d&&j.items.some(i=>i.dept===d)),mds:[...new Set(j.items.filter(i=>i.md).map(i=>i.dept+'|'+i.md))].sort((a,b)=>/^P[LSI]\|/.test(b)-/^P[LSI]\|/.test(a)||a.localeCompare(b))};S.pick=S.pick||{}}else if(!j.me.test)S.tp=null;
-  S.key=j.key;S.me=j.me;S.conf=j.conf;S.stockAt=j.stockAt;S.flt={};S.dq='';S.role=j.me.role;S.branches=j.branches;S.items=j.items;S.bcode=j.me.bcode;S.view='list';S.step=0;S.sel.clear();S.pics={};done=null;
+  S.key=j.key;S.me=j.me;S.conf=j.conf;S.stockAt=j.stockAt;S.st='';S.flt={};S.dq='';S.role=j.me.role;S.branches=j.branches;S.items=j.items;S.bcode=j.me.bcode;S.view='list';S.step=0;S.sel.clear();S.pics={};done=null;
   S.g=S.role==='branch'?-1:0;S.dept='';S.q='';S.month='';F.items.forEach(i=>delete i.info);if(j.list)setRows(j.list);else await load();draw();
 }
 async function gate(){S.as=null;const keep=$('#gkeep').checked,j=await api('login',{emp:$('#gemp').value.trim(),pw:$('#gpw').value,keep});await enter(j);if(keep){ls.set('key',j.key);snap(j)}}
@@ -473,15 +475,20 @@ const scopeText=()=>{const m=S.me;return m.role==='branch'?`${m.branch} 전체 �
 function pool(){const q=S.q.trim().toLowerCase();return S.rows.filter(r=>(!S.dept||GK().f(r)===S.dept)&&(!S.month||String(r.ts).startsWith(S.month))&&(!q||[r.no,r.branch,r.by,r.md,r.item,r.maker,r.model,r.why,r.docNo].join(' ').toLowerCase().includes(q)))}
 function listView(){
   const ms=[...new Set(S.rows.map(r=>String(r.ts).slice(0,7)))].sort().reverse();
-  return `<div class="head"><div><p class="scope">${esc(scopeText())}</p><h1 id="lh"></h1></div>${S.role==='branch'?'<button class="btn go" data-a="go" data-v="reg">새로 접수하기</button>':''}</div><div id="todo"></div><div id="stg"></div>${S.role==='lead'?'<aside class="panel dep wide" id="dep"></aside>':''}<div class="work" ${['branch','lead'].includes(S.role)?'style="grid-template-columns:minmax(0,1fr)"':''}><section class="panel"><div class="tools"><input id="lq" type="search" placeholder="모델, 지점, 담당자, 접수번호 검색" aria-label="검색" value="${esc(S.q)}">
+  return `<div class="head"><div><p class="scope">${esc(scopeText())}</p><h1 id="lh"></h1></div>${S.role==='branch'?'<button class="btn go" data-a="go" data-v="reg">새로 접수하기</button>':''}</div><div id="todo"></div><div id="stg"></div>${S.role==='lead'?'<aside class="panel dep wide" id="dep"></aside>':''}<div class="work" ${['branch','lead'].includes(S.role)?'style="grid-template-columns:minmax(0,1fr)"':''}><section class="panel"><div class="tools"><select id="ls" aria-label="상태">${opt(ST_OPT,stNow(),'전체 상태')}</select><input id="lq" type="search" placeholder="모델, 지점, 담당자, 접수번호 검색" aria-label="검색" value="${esc(S.q)}">
   <select id="lm" aria-label="접수월">${opt(ms.map(m=>[m,m.slice(2).replace('-','.')+'월']),S.month,'전체 기간')}</select><select id="ld" aria-label="${GK().t}">${opt([...new Set(S.rows.map(GK().f))].filter(Boolean).sort(),S.dept,'전체 '+GK().t)}</select></div><div id="lt"></div></section>
   ${['branch','lead'].includes(S.role)?'':`<aside class="col">${S.role==='admin'?'<details class="panel money" id="money"></details>':''}<div class="panel dep" id="dep"></div></aside>`}</div>`}
 const rows1=l=>{const n=l.filter(r=>r.stage==='보완요청').length;return n?`지점 추가 정보 대기 ${n}건`:'답변 후 조치 중'},rows2=l=>{const n=l.filter(r=>r.stage==='확정대기').length;return n?`상품기획G 확정 대기 ${n}건`:'이송·완료 진행'};
 /* 금액 관리(상품기획G): 아직 끝나지 않은 금액, 당월 처리 금액, 이월 예정, 월 한도 대비 */
 const OPEN=r=>!['처리완료','대상제외','반려'].includes(r.stage);
 const monthFix=m=>S.rows.filter(r=>r.plan===SCRAP&&(r.month===m&&(['물류이송','처리완료'].includes(r.stage)||r.stage==='폐기확정'&&r.docNo)||m===thisM()&&r.stage==='폐기확정'&&!held(r)&&!(r.month&&r.month!==m)||m>thisM()&&held(r)&&r.planM===m&&!r.docNo));
+/* 상태 필터: 상단 카드(묶음)와 같은 이름은 카드를, 나머지는 세부 상태를 고른다 */
+const STF=[['미답변',r=>r.stage==='미답변'],['진행중',r=>['보완요청','진행중'].includes(r.stage)],['확정 대기',r=>r.stage==='확정대기'],['폐기 확정(이번 달)',r=>r.stage==='폐기확정'&&!held(r)],['폐기 확정(이월)',held],['물류 이송',r=>r.stage==='물류이송'],['추적 관리',r=>r.stage==='추적관리']];
+const ST_OPT=['미답변','진행중','폐기 절차','확정 대기','폐기 확정(이번 달)','폐기 확정(이월)','물류 이송','추적 관리','반려','완료'];
+const stNow=()=>S.st||(S.g>=0?GROUPS[S.g][0]:'');
+function pickSt(n){const i=GROUPS.findIndex(g=>g[0]===n);S.g=i;S.st=i<0?n:'';S.shown=100}
 function drawMoney(){const e=$('#money');if(!e)return;const mo=thisM(),L=S.conf.limit,open=S.rows.filter(OPEN),A=l=>sum(l,amt),W=l=>won1k(A(l));
-  const parts=[['미답변',r=>r.stage==='미답변'],['진행중',r=>['보완요청','진행중'].includes(r.stage)],['확정 대기',r=>r.stage==='확정대기'],['폐기 확정(이번 달)',r=>r.stage==='폐기확정'&&!held(r)],['폐기 확정(이월)',held],['물류 이송',r=>r.stage==='물류이송'],['추적 관리',r=>r.stage==='추적관리']].map(([n,f])=>[n,open.filter(f)]);
+  const parts=STF.map(([n,f])=>[n,open.filter(f)]);
   const now=monthFix(mo),cur=A(now),wait=A(open.filter(r=>r.stage==='확정대기')),later=S.rows.filter(r=>r.plan===SCRAP&&held(r)),left=L-cur,pv=monthSum(shift(mo,-1)),py=monthSum(shift(mo,-12)),np=open.filter(r=>r.price==='').length;
   const months=Array.from({length:HOLD_MAX+1},(_,k)=>{const m=shift(mo,k),l=monthFix(m);return[m,l,A(l)]}),max=Math.max(L,...months.map(x=>x[2]),cur+wait,1),over=L&&cur>L;
   const tip=!L?'설정에서 월 처리 한도를 넣으면 남은 금액과 이월 필요액을 알려줍니다.':over?`이번 달 한도를 ${won1k(cur-L)} 넘습니다. 이 금액만큼 다음 달 이후로 이월해 주세요.`:wait>left?`확정 대기 ${won1k(wait)}까지 확정하면 한도를 ${won1k(wait-left)} 넘습니다. 넘는 금액은 이월이 필요합니다.`:wait?`확정 대기 ${won1k(wait)}을 모두 확정해도 ${won1k(left-wait)}이 남습니다.`:`이번 달 한도에 ${won1k(left)}이 남아 있습니다.`;
@@ -489,7 +496,7 @@ function drawMoney(){const e=$('#money');if(!e)return;const mo=thisM(),L=S.conf.
   e.innerHTML=`<summary><h2>금액 관리</h2><span class="big">${won1k(cur)}</span><span class="sub">${+mo.slice(5)}월 처리 예정${L?` / 한도 ${won1k(L)}`:''}</span>${L?`<span class="${over?'late':'sub'}">${over?`${won1k(cur-L)} 초과`:`${won1k(left)} 남음`}</span>`:''}</summary>
   <p class="sub">전월비 ${pv?`${ratio(cur,pv.amt)} (${won1k(pv.amt)})`:'자료 없음'} ㆍ 전년비 ${py?`${ratio(cur,py.amt)} (${won1k(py.amt)})`:'자료 없음'}</p>
   <p class="tip ${over||L&&wait>left?'warn':''}">${tip}</p>
-  <h3>미처리 ${open.length}건 <b>${W(open)}</b></h3><table class="mt2">${parts.map(([n,l])=>`<tr><th>${n}</th><td>${l.length}건</td><td><b>${W(l)}</b></td></tr>`).join('')}</table>
+  <h3>미처리 ${open.length}건 <b>${W(open)}</b></h3><table class="mt2">${parts.map(([n,l])=>`<tr class="pick" data-a="st" data-v="${n}" tabindex="0" role="button" aria-pressed="${stNow()===n}"><th>${n}</th><td>${l.length}건</td><td><b>${W(l)}</b></td></tr>`).join('')}</table>
   <h3>월별 처리 예정${later.length?` <span class="sub">이월 ${later.length}건 ${W(later)}</span>`:''}</h3><div class="mons">${months.map(([m,l,a],i)=>`<div class="mn"><span>${+m.slice(5)}월</span><span class="bar"><i class="f ${L&&a>L?'x':''}" style="width:${a/max*100}%"></i>${i===0&&wait?`<i class="w" style="width:${wait/max*100}%"></i>`:''}${L?`<em style="left:${L/max*100}%"></em>`:''}</span><b>${won1k(a)}</b><span class="sub">${l.length}건${L?` ㆍ ${a>L?`${won1k(a-L)} 초과`:`여유 ${won1k(L-a)}`}`:''}</span></div>`).join('')}</div>
   <p class="sub">빨강은 확정 금액${wait?', 빗금은 확정 대기':''}${L?', 세로선은 월 한도':''}입니다.${np?` 단가가 없는 ${np}건은 금액에서 빠졌습니다.`:''}</p>
   <div><button class="btn" data-a="moneyGo">폐기 품의에서 조정</button></div>`;e.open=open0}
@@ -500,7 +507,7 @@ function drawList(){
   $('#todo').innerHTML=S.role==='branch'?`<div class="panel todo"><span>이번 달 접수 <b>${S.rows.filter(r=>String(r.ts).startsWith(mo)).length}건</b></span><span>이번 달 완료 <b>${S.rows.filter(r=>String(r.doneAt).startsWith(mo)).length}건</b></span>${need.length?`<button class="late" data-a="open1" data-no="${esc(need[0].no)}">추가 정보 회신 필요 ${need.length}건</button>`:''}</div>${shipBox()}`:S.role==='admin'&&wait?`<div class="panel todo"><button class="late" data-a="go" data-v="disp">폐기 확정을 기다리는 ${wait}건 보기</button></div>`:'';
   const hint=[lt?`<span class="late">${lt}건 기한 초과</span>`:'기한 초과 없음',rows1(by[1]),'발생일 초과, MD 반려',rows2(by[3]),'재고소진, 지점/MD 완료처리','처리·대상 제외'];
   $('#stg').innerHTML=`<div class="panel stages">${GROUPS.map((g,i)=>`<button data-a="grp" data-v="${i}" aria-pressed="${S.g===i}"><span class="st s${i}">${g[0]}</span><strong>${by[i].length}</strong>${S.role==='admin'?`<span class="won">${won1k(sum(by[i],amt))}</span>`:''}<span class="sub">${hint[i]}</span></button>`).join('')}</div>`;
-  let rows=S.g<0?all:by[S.g];if(S.g===0)rows=[...rows].sort((a,b)=>String(a.ts).localeCompare(b.ts));
+  let rows=S.st?all.filter(STF.find(x=>x[0]===S.st)[1]):S.g<0?all:by[S.g];if($('#ls'))$('#ls').value=stNow();if(S.g===0)rows=[...rows].sort((a,b)=>String(a.ts).localeCompare(b.ts));
   $('#lt').innerHTML=rows.length?`<div class="scroll"><table class="tb cards"><thead><tr><th>상태</th><th>상품</th><th>지점</th><th>담당</th><th>지점 요청</th><th>MD 의견</th><th>접수일</th></tr></thead><tbody>${rows.slice(0,S.shown).map(r=>`<tr data-no="${esc(r.no)}">
   <td class="w">${pill(r.stage)}${late(r)?` <span class="late">${bizDays(r.ts)}영업일 경과</span>`:''}${shipTag(r)}${adjTag(r)}</td><td><button class="m" data-a="open">${esc(r.model||r.why.slice(0,30))}</button><span class="sub">${esc([r.no,r.kind==='문의'?'영업 문의':r.item,r.qty>1?r.qty+'대':''].filter(Boolean).join(' · '))}</span></td>
   <td class="nw">${esc(r.branch)}</td><td class="nw">${esc(r.md||'미지정')} <span class="sub">${esc(r.dept)}</span></td><td class="nw h">${esc(r.ask||'확인')}</td>${mdCell(r)}<td class="nw">${esc(String(r.ts).slice(2,10).replace(/-/g,'.'))}</td></tr>`).join('')}</tbody></table></div>${rows.length>S.shown?'<div class="empty"><button class="btn" data-a="more">더 보기</button></div>':''}`
@@ -719,7 +726,60 @@ function confView(){const c=S.conf,n=S.rows.filter(r=>r.stage==='반려').length
   <section class="panel sec"><h2>화면 표시</h2><label><input type="checkbox" id="cp1" ${c.showPrice?'checked':''}> 지점 화면에도 재고단가와 금액 표시</label></section>
   <div><button class="btn go">저장하기</button></div></form>
   <section class="panel sec"><h2>기존 접수 일괄 반영</h2><p class="note">이 화면을 쓰기 전에 접수된 내역을 한 번에 넣습니다. 올린 뒤 내용을 확인하고 반영합니다.</p><div><label class="btn">반영 파일 선택<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>
-  ${resetConf()}<section class="panel sec"><h2>기준 자료</h2><p class="note">재고DB ${esc(S.stockAt||'미연결')} 기준. 재고DB, 품목담당, 사번마스터, 계정은 1시간마다 자동으로 다시 읽습니다. 방금 바꾼 내용을 바로 반영하려면 아래를 누르세요. 1분 안팎 걸릴 수 있습니다.</p><div><button class="btn" data-a="sync">지금 다시 읽기</button></div></section></div>`}
+  ${resetConf()}${arcConf()}<section class="panel sec"><h2>기준 자료</h2><p class="note">재고DB ${esc(S.stockAt||'미연결')} 기준. 재고DB, 품목담당, 사번마스터, 계정은 1시간마다 자동으로 다시 읽습니다. 방금 바꾼 내용을 바로 반영하려면 아래를 누르세요. 1분 안팎 걸릴 수 있습니다.</p><div><button class="btn" data-a="sync">지금 다시 읽기</button></div></section></div>`}
+
+/* ---------- 데이터 보관 (상품기획G) ---------- */
+let arc=null,arcL=null;
+const JSZIP=['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'];
+let jz;const loadZip=()=>jz??=new Promise((y,n)=>{const s=document.createElement('script');s.src=JSZIP[0];s.integrity=JSZIP[1];s.crossOrigin='anonymous';s.onload=()=>y();s.onerror=()=>{jz=null;n(Error('압축 도구를 불러오지 못했습니다. 네트워크를 확인해 주세요.'))};document.head.append(s)});
+function arcConf(){const done=S.rows.filter(r=>['처리완료','대상제외','반려'].includes(r.stage)).length;
+  return `<section class="panel sec"><h2>데이터 보관</h2><p class="note">끝난 건(완료·반려·대상 제외)을 사진·이력과 함께 ZIP 파일로 저장한 뒤 구글시트에서 삭제합니다. 삭제 전 사본은 드라이브에도 남고, 월마감 값과 접수번호 순서는 유지됩니다. 파일에는 사유와 사진이 담기므로 접근이 제한된 폴더에 보관해 주세요.</p>
+  <p class="sub">현재 접수 ${won(S.rows.length)}건, 이 중 끝난 건 ${won(done)}건</p>
+  <label class="f"><span>백업 대상</span><select id="arcm">${opt([['1','완료 후 1개월 지난 건'],['3','완료 후 3개월 지난 건'],['6','완료 후 6개월 지난 건'],['12','완료 후 12개월 지난 건'],['0','끝난 건 전체']],'3','기간 선택')}</select></label>
+  <label><input type="checkbox" id="arct"> 드라이브 사진 원본도 휴지통으로 보내기 (30일 안에 복원 가능)</label>
+  <div class="chips"><button class="btn dark" data-a="arcStart">백업 후 삭제</button><label class="btn">백업파일 열기<input type="file" id="arcf" accept=".zip" hidden></label></div></section>`}
+function popWide(html){const p=$('#pop');p.classList.add('wide');p.innerHTML=html;if(!p.open)p.showModal()}
+async function arcStart(){const months=$('#arcm').value;if(months==='')throw Error('백업 대상을 선택해 주세요.');const trash=$('#arct').checked,j=await api('archiveList',{months:+months});arcL={...j,months:+months,trash};
+  const l=j.items;popWide(`<div style="display:grid;gap:14px"><h2>백업 후 삭제</h2><p>${esc(j.cut)} 이전에 끝난 <b>${l.length}건 ${sum(l,x=>x.qty)}대, ${won(sum(l,x=>x.amt))}원</b> · 사진 ${sum(l,x=>x.photos)}장</p>
+  ${j.held.length?`<p class="sub">보류 ${j.held.length}건: ${esc(j.held.slice(0,5).map(x=>`${x.no}(${x.why})`).join(', '))}</p>`:''}
+  <p class="warn">ZIP 저장이 끝나면 위 건을 구글시트에서 삭제합니다.${trash?' <b>사진 원본도 휴지통으로 보냅니다.</b>':''}</p>
+  <div class="chips">${l.length?'<button class="btn go" data-a="arcRun">백업 시작</button>':''}<button type="button" class="btn" data-a="closePop">닫기</button></div></div>`)}
+const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+async function arcRun(){if(sending||!arcL)return;const{items,months,trash}=arcL;$('#pop').close();
+  const step=t=>$('#wc').textContent=t;let name='',gone=0;
+  try{await busy('백업 파일을 만들고 있습니다. 창을 닫지 마세요',async()=>{await loadZip();const zip=new JSZip(),records=[];
+    for(let i=0;i<items.length;i+=20){step(`내역 ${i} / ${items.length}건`);records.push(...(await api('archiveRead',{nos:items.slice(i,i+20).map(x=>x.no)})).records)}
+    if(records.length!==items.length)throw Error('내역 건수가 맞지 않습니다. 다시 시도해 주세요.');
+    const jobs=[];records.forEach((r,k)=>{r.files=[];String(r.c.photos||'').split(',').filter(Boolean).forEach((_,i)=>jobs.push([r,k,i]))});const total=jobs.length;let got=0,fail=null;
+    await Promise.all(Array.from({length:4},async()=>{while(jobs.length&&!fail){const[r,k,i]=jobs.shift();try{const m=/^data:image\/(jpeg|png|webp);base64,(.*)$/s.exec((await api('photo',{no:r.c.no,i})).src);if(!m)throw Error('사진 형식 오류');
+      r.files[i]=`photos/${String(k+1).padStart(4,'0')}_${i+1}.${m[1]==='jpeg'?'jpg':m[1]}`;zip.file(r.files[i],m[2],{base64:true,compression:'STORE'});step(`사진 ${++got} / ${total}장`)}catch(e){fail=`${r.c.no} 사진 ${i+1}: ${e.message}`}}}));
+    if(fail)throw Error('사진을 모두 받지 못해 삭제하지 않았습니다. '+fail);
+    zip.file('data.json',JSON.stringify({app:'긴급신고제',v:1,made:new Date().toISOString(),records}));
+    const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+    zip.file('목록.csv','\ufeff'+[['접수번호','접수일시','지점','모델명','수량','재고단가','상태','완료일시','품의번호','사유'],...records.map(({c})=>[c.no,c.ts,c.branch,c.model,c.qty,c.price,c.stage,c.doneAt,c.docNo,c.why])].map(r=>r.map(q).join(',')).join('\r\n'));
+    step('압축하는 중');const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'}),check=await JSZip.loadAsync(blob);
+    if(Object.keys(check.files).filter(f=>/^photos\/./.test(f)).length!==total||JSON.parse(await check.file('data.json').async('string')).records.length!==items.length)throw Error('백업 파일 확인에 실패해 삭제하지 않았습니다.');
+    name=`긴급신고제_백업_${today().replace(/-/g,'')}_${new Date().toTimeString().slice(0,5).replace(':','')}_${items.length}건.zip`;save(blob,name);
+    for(let i=0;i<items.length;i+=50){step(`삭제 ${i} / ${items.length}건`);gone+=(await api('archiveDelete',{items:items.slice(i,i+50),months,trash})).deleted}
+  })}catch(e){if(gone)e.message=`${gone}건은 삭제됐고 나머지는 남아 있습니다. ${e.message}`;if(name)e.message+=` (백업 파일 ${name}은 저장했습니다)`;await load().catch(()=>{});draw();popWide(`<div style="display:grid;gap:14px"><h2>백업을 끝내지 못했습니다</h2><p class="warn">${esc(e.message)}</p><div><button class="btn" data-a="closePop">닫기</button></div></div>`);return}
+  arcL=null;await load();draw();popWide(`<div style="display:grid;gap:14px"><h2>${gone}건을 백업하고 삭제했습니다</h2><p>내려받은 파일: <b>${esc(name)}</b></p><p class="sub">다운로드 폴더에 파일이 있는지 확인해 보관 폴더로 옮겨 주세요.</p><div><button class="btn" data-a="closePop">닫기</button></div></div>`)}
+async function arcOpen(f){await loadZip();let zip,j;try{zip=await JSZip.loadAsync(f);j=JSON.parse(await zip.file('data.json').async('string'))}catch{throw Error('긴급신고제 백업 파일(.zip)이 아닙니다.')}
+  if(j.app!=='긴급신고제'||!Array.isArray(j.records)||j.records.some(r=>!r.c||!r.c.no))throw Error('긴급신고제 백업 파일의 내용을 읽을 수 없습니다.');
+  arc={zip,name:f.name,list:j.records,q:''};arcDraw()}
+function arcDraw(){const have=new Set(S.rows.map(r=>r.no));
+  popWide(`<div style="display:grid;gap:12px"><h2>백업파일 내용 <span class="sub">${esc(arc.name)} · ${arc.list.length}건</span></h2><p class="sub" style="margin:0">보기만 해서는 시트가 바뀌지 않습니다. 되살릴 건을 고른 뒤 [선택 복구]를 누르세요.</p>
+  <input type="search" id="arcq" placeholder="접수번호, 지점, 모델 검색" aria-label="검색" value="${esc(arc.q)}">
+  <div class="scroll" style="max-height:55vh;overflow:auto"><table class="tb"><thead><tr><th><input type="checkbox" id="arcall" aria-label="전체 선택"></th><th>접수번호</th><th>지점</th><th>모델</th><th class="num">수량</th><th>상태</th><th>완료일</th><th></th></tr></thead><tbody id="arcb">${arc.list.map((r,i)=>{const c=r.c;return `<tr data-k="${esc([c.no,c.branch,c.model].join(' ').toLowerCase())}"><td><input type="checkbox" class="arcs" value="${i}" ${have.has(c.no)?'disabled':''} aria-label="${esc(c.no)} 선택"></td><td class="nw">${esc(c.no)}</td><td class="nw">${esc(c.branch)}</td><td>${esc(c.model||c.why.slice(0,30))}</td><td class="num">${esc(c.qty)}</td><td class="nw">${esc(c.stage)}${have.has(c.no)?' <span class="sub">(시트에 있음)</span>':''}</td><td class="nw">${esc(String(c.doneAt).slice(0,10))}</td><td><button class="lnk" data-a="arcView" data-v="${i}">보기</button></td></tr>`}).join('')}</tbody></table></div>
+  <div id="arcd"></div><div class="chips"><button class="btn go" data-a="arcBack">선택 복구</button><button type="button" class="btn" data-a="closePop">닫기</button></div></div>`)}
+const arcMime=f=>`image/${/png$/.test(f)?'png':/webp$/.test(f)?'webp':'jpeg'}`;
+const arcPics=async r=>Promise.all((r.files||[]).map(async f=>{const z=f&&arc.zip.file(f);return z?`data:${arcMime(f)};base64,${await z.async('base64')}`:''}));
+async function arcView(i){const r=arc.list[i],c=r.c,pics=(await arcPics(r)).filter(p=>/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p));
+  $('#arcd').innerHTML=`<section class="panel sec" style="border:1px solid var(--line)"><h3>${esc(c.no)} ${esc(c.model)} <span class="sub">${esc(c.branch)} · ${esc(c.by)}</span></h3><p>${esc(c.why)}</p><div class="chips">${pics.map((p,k)=>`<img src="${p}" alt="사진 ${k+1}" style="max-width:180px;max-height:180px;border-radius:8px">`).join('')||'<span class="sub">사진 없음</span>'}</div>
+  <ul style="margin:0;padding-left:18px">${(r.logs||[]).map(l=>`<li><span class="sub">${esc(l[1])} ${esc(l[2])}</span> <b>${esc(l[4])}</b> ${esc(l[5])}</li>`).join('')}</ul></section>`;$('#arcd').scrollIntoView({block:'nearest'})}
+async function arcBack(){if(sending)return;const pick=[...document.querySelectorAll('.arcs:checked')].map(x=>arc.list[+x.value]);if(!pick.length)throw Error('복구할 건을 선택해 주세요.');
+  let done=0,skip=0,lost=0,bad=[];$('#pop').close();
+  await busy('복구하고 있습니다. 창을 닫지 마세요',async()=>{for(const[i,r]of pick.entries()){$('#wc').textContent=`${i+1} / ${pick.length}건`;try{const j=await api('archiveRestore',{rec:{c:r.c,logs:r.logs,trail:r.trail,photos:await arcPics(r)}});if(j.skip)skip++;else{done++;lost+=j.lost||0}}catch(e){bad.push(`${r.c.no}: ${e.message}`)}}});
+  await load();draw();popWide(`<div style="display:grid;gap:14px"><h2>${done}건을 복구했습니다</h2>${skip?`<p>이미 있어 건너뛴 건 ${skip}건</p>`:''}${lost?`<p class="late">찾지 못한 사진 ${lost}장</p>`:''}${bad.length?`<p class="warn">실패 ${bad.length}건: ${esc(bad.slice(0,5).join(' / '))}. 같은 파일을 다시 열면 남은 건만 복구할 수 있습니다.</p>`:''}<div><button class="btn" data-a="closePop">닫기</button></div></div>`)}
 
 /* 기존 접수 일괄 반영: 정리된 파일(.json)을 읽어 내용을 보여주고, 확인을 누르면 4건씩 나누어 올린다 */
 let imp=null;
@@ -758,7 +818,9 @@ const A={
   useModel:b=>{const it=F.items[+b.closest('.it').dataset.i];it.model=b.dataset.v;delete it.info;drawItems();look();keepDraft()},
   delPic:b=>{F.items[+b.closest('.it').dataset.i].photos.splice(+b.dataset.j,1);drawItems()},
   paste:pastePop,closePop:()=>$('#pop').close(),again:()=>{done=null;draw()},
-  grp:b=>{const v=+b.dataset.v;S.g=S.g===v?-1:v;S.shown=100;drawList()},dept:b=>{S.dept=S.dept===b.dataset.v?'':b.dataset.v;$('#ld').value=S.dept;drawList()},more:()=>{S.shown+=200;drawList()},
+  grp:b=>{const v=+b.dataset.v;S.g=S.g===v?-1:v;S.st='';S.shown=100;drawList()},st:b=>{const n=b.dataset.v;pickSt(stNow()===n?'':n);S.q=S.month=S.dept='';for(const k of['#lq','#lm','#ld'])if($(k))$(k).value='';drawList();if(innerWidth<=980)$('#lt').scrollIntoView()},
+  arcStart:()=>run(arcStart),arcRun:()=>run(arcRun),arcView:b=>run(()=>arcView(+b.dataset.v)),arcBack:()=>run(arcBack),
+  dept:b=>{S.dept=S.dept===b.dataset.v?'':b.dataset.v;$('#ld').value=S.dept;drawList()},more:()=>{S.shown+=200;drawList()},
   open:b=>openCase(b.closest('tr').dataset.no),closeDt:()=>$('#dt').close(),
   plan:b=>{plan=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
   reply:()=>run(async()=>{if(!plan)throw Error('처리방안을 선택해 주세요.');const r=S.rows.find(x=>x.no===cur),fix=S.role==='admin'&&!!r.plan&&!['확정대기','폐기확정'].includes(r.stage),typed=$('#rt').value,text=fix&&!typed.trim()?r.reply||'':typed,p=plan;if(fix&&!typed.trim()&&p===r.plan)throw Error('바뀐 내용이 없습니다. 새 내용을 적거나 다른 처리방안을 골라 주세요.');if(p==='추가 정보 요청'&&!text.trim()){$('#rt').focus();throw Error('지점에 요청할 내용을 입력해 주세요.')}if(adjDirty()&&!await doAdj())return;await act('reply',{plan:p,text},'의견을 등록했습니다.')}),
@@ -781,6 +843,8 @@ const A={
   docSave:()=>run(docSave),docReset:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 저장 문구 삭제';return}run(async()=>{await api('draftSave',{month:docBase.month,draft:null});mkDoc();toast('처음 초안으로 되돌렸습니다.')})}};
 $('#doc').addEventListener('input',()=>{docDirty=true});
 $('#doc').addEventListener('cancel',e=>{if(docDirty){e.preventDefault();docNote('저장하지 않은 수정 내용이 있습니다. 문구를 저장하거나 닫기(×)를 두 번 눌러 주세요.',true)}});
+$('#pop').addEventListener('close',()=>$('#pop').classList.remove('wide'));
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.pick')){e.preventDefault();A.st(e.target)}});
 document.addEventListener('click',e=>{
   if(e.target===$('#dt'))return $('#dt').close();
   const b=e.target.closest('[data-a]');if(b)return A[b.dataset.a](b);
@@ -812,6 +876,7 @@ document.addEventListener('input',e=>{const t=e.target,it=t.closest('.it');if(t.
   if(t.id==='cl'){const v=t.value.replace(/\D/g,'');t.value=v?won(+v):''}
   if(t.id==='aqty'){adj.qty=t.value.replace(/\D/g,'');drawAdj()}
   if(t.id==='amo'){adj.model=t.value;adj.info=null;drawAdj();clearTimeout(adjT);adjT=setTimeout(lookAdj,500)}
+  if(t.id==='arcq'){arc.q=t.value;const q=t.value.trim().toLowerCase();for(const tr of document.querySelectorAll('#arcb tr'))tr.hidden=!tr.dataset.k.includes(q)}
   if(t.id==='lq'){S.q=t.value;S.shown=100;drawList()}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.f==='pic'){const it=F.items[+t.closest('.it').dataset.i],fs=[...t.files].slice(0,5-it.photos.length);run(async()=>{for(const f of fs)it.photos.push(await shrink(f))}).then(drawItems)}
@@ -820,6 +885,9 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.f==='model')look();if(t.id==='dq'){S.dq=t.value.trim();selAll();draw()}
   if(t.id==='fb'){S.bcode=t.value;F.items.forEach(i=>delete i.info);look()}
   if(t.id==='lm'){S.month=t.value;drawList()}
+  if(t.id==='ls'){pickSt(t.value);drawList()}
+  if(t.id==='arcf'&&t.files[0]){const f=t.files[0];t.value='';run(()=>arcOpen(f))}
+  if(t.id==='arcall'){for(const x of document.querySelectorAll('.arcs'))if(!x.disabled&&!x.closest('tr').hidden)x.checked=t.checked}
   if(t.id==='ld'){S.dept=t.value;drawList()}
   if(t.id==='pm'&&t.value){S.pm=t.value;selAll();draw()}
   if(t.id==='all'){dRows().forEach(r=>t.checked?S.sel.add(r.no):S.sel.delete(r.no));draw()}
